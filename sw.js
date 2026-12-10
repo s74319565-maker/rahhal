@@ -28,7 +28,12 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate') {
     // Offline: serve the cached copy of the requested page itself (e.g. privacy.html), else the app shell.
     // Match by URL (not by the navigation Request): Safari does not match navigation requests against cached GETs.
-    e.respondWith(fetch(req).catch(async () => (await caches.match(url.origin + url.pathname, { ignoreSearch: true, ignoreVary: true })) || caches.match('index.html')));
+    e.respondWith(fetch(req).catch(async () => {
+      const page = url.pathname.split('/').pop() || 'index.html';
+      return (await caches.match(url.origin + url.pathname, { ignoreSearch: true, ignoreVary: true }))
+        || (await caches.match(page, { ignoreSearch: true, ignoreVary: true }))
+        || caches.match('index.html');
+    }));
     return;
   }
   // Stale-while-revalidate for the shell's own files.

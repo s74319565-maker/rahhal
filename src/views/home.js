@@ -102,7 +102,7 @@ function cats(f) {
 function perks() {
   return html`<section class="perks" aria-labelledby="perks-h">
     <div class="perks-h"><span class="perks-ic">${icon('shield', 22)}</span><h2 id="perks-h">ليش تبحث في سَيرو؟</h2></div>
-    <div class="tickets">
+    <div class="tickets" tabindex="0" role="region" aria-label="مزايا سَيرو">
       <div class="ticket"><span class="tk-i">${icon('plane', 18)}</span><span class="tk-b"><small>رحلات الطيران</small><b>قارن عدة مواقع</b></span></div>
       <div class="ticket"><span class="tk-i">${icon('bed', 18)}</span><span class="tk-b"><small>الفنادق</small><b>بدون رسوم منّا</b></span></div>
       <div class="ticket"><span class="tk-i">${icon('bell', 18)}</span><span class="tk-b"><small>تنبيه السعر</small><b>مجاني</b></span></div>
