@@ -40,7 +40,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir _site
-          cp -r index.html privacy.html admin.html manifest.webmanifest sw.js icons styles src shared _site/
+          cp -r index.html privacy.html admin.html manifest.webmanifest sw.js icons images styles src shared _site/
           touch _site/.nojekyll
           # Cache-bust the service worker on every deploy.
           sed -i "s/const VERSION = 'sayro-2.0.0';/const VERSION = 'sayro-${GITHUB_SHA::8}';/" _site/sw.js

@@ -129,7 +129,7 @@ function recent() {
 export function homeView() {
   const f = S.mode === 'flights';
   return html`<section class="hero">
-      <svg class="hero-deco" viewBox="0 0 400 260" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><circle cx="64" cy="112" r="24" fill="#ff7a3d"/></svg><svg class="hero-dunes" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path class="d1" d="M0 120 L0 80 C60 40 120 50 170 78 C220 104 260 60 320 46 C360 38 390 50 400 60 L400 120 Z"/><path class="d2" d="M0 120 L0 104 C80 88 140 96 200 108 C260 118 300 84 360 80 C380 79 392 84 400 88 L400 120 Z"/></svg>
+      
       <div class="hero-k">${wordmark(38)}<span class="tagline">${BRAND.tagline}</span></div>
       <h1 class="hero-t">${f ? 'وين ودّك تسافر؟' : 'دوّر على فندقك بأرخص سعر'}</h1>
       <div class="seg" role="tablist" aria-label="نوع البحث">
