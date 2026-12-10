@@ -27,7 +27,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || url.origin !== self.location.origin) return; // API, map tiles: network only
   if (req.mode === 'navigate') {
     // Offline: serve the cached copy of the requested page itself (e.g. privacy.html), else the app shell.
-    e.respondWith(fetch(req).catch(async () => (await caches.match(req, { ignoreSearch: true })) || caches.match('index.html')));
+    // Match by URL (not by the navigation Request): Safari does not match navigation requests against cached GETs.
+    e.respondWith(fetch(req).catch(async () => (await caches.match(url.origin + url.pathname, { ignoreSearch: true, ignoreVary: true })) || caches.match('index.html')));
     return;
   }
   // Stale-while-revalidate for the shell's own files.

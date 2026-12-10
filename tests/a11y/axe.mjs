@@ -15,7 +15,8 @@ const out = { ranAt: new Date().toISOString(), axe: require('axe-core/package.js
 const targets = [['home', '#/'], ['home-hotels', '#/?mode=hotels'], ['flights', FQ], ['flight-detail', 'click:' + FQ], ['hotels', HQ], ['hotel-detail', 'clickh:' + HQ], ['saved', '#/saved'], ['alerts', '#/alerts'], ['settings', '#/settings'], ['privacy', 'privacy.html'], ['admin', 'admin.html'], ['guests-sheet', 'sheet:#/']];
 for (const scheme of ['light', 'dark']) {
   for (const [name, t] of targets) {
-    const { ctx, page } = await B.newPage({ colorScheme: scheme });
+    // bypassCSP only lets the test inject axe-core; the app's own CSP blocks inline scripts (as it should).
+    const { ctx, page } = await B.newPage({ colorScheme: scheme, bypassCSP: true });
     const [kind, h] = t.includes(':') && !t.startsWith('#') && !t.endsWith('.html') ? t.split(/:(.+)/) : ['go', t];
     await page.goto(app.base + h); await settle(page, 1500);
     if (kind === 'click') { await page.click('a.cover'); await settle(page); }

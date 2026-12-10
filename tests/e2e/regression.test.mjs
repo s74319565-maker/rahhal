@@ -187,7 +187,8 @@ test('ISS-043 privacy page is readable offline', { skip: BROWSER === 'firefox' &
 });
 
 test('ISS-019 delete-my-data reports failure honestly when the server cannot delete', async () => {
-  const { ctx, page } = await open(live, FQ);
+  // Service workers blocked so page.route() sees every request in WebKit/Firefox too.
+  const { ctx, page } = await open(live, FQ, { serviceWorkers: 'block' });
   await page.locator('[data-action=toggleAlert]').first().click(); await settle(page, 800);
   await page.goto(live.base + '#/settings'); await settle(page, 800);
   await page.route('**/api/alerts**', (r) => (r.request().method() === 'DELETE' ? r.fulfill({ status: 503, body: '{}' }) : r.continue()));
