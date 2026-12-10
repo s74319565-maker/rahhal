@@ -1,0 +1,26 @@
+(node:3069) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+light home           violations: none
+light home-hotels    violations: none
+light flights        violations: none
+light flight-detail  violations: none
+light hotels         violations: none
+light hotel-detail   violations: none
+light saved          violations: none
+light alerts         violations: none
+light settings       violations: none
+light privacy        violations: none
+light admin          violations: none
+light guests-sheet   violations: none
+dark  home           violations: none
+dark  home-hotels    violations: none
+dark  flights        violations: none
+dark  flight-detail  violations: none
+dark  hotels         violations: none
+dark  hotel-detail   violations: none
+dark  saved          violations: none
+dark  alerts         violations: none
+dark  settings       violations: none
+dark  privacy        violations: none
+dark  admin          violations: none
+dark  guests-sheet   violations: none

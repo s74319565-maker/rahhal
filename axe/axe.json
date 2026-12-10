@@ -1,0 +1,200 @@
+{
+ "ranAt": "2026-12-10T15:37:49.159Z",
+ "axe": "4.14.1",
+ "pages": [
+  {
+   "name": "home",
+   "scheme": "light",
+   "violations": [],
+   "passes": 35,
+   "incomplete": [
+    "color-contrast"
+   ]
+  },
+  {
+   "name": "home-hotels",
+   "scheme": "light",
+   "violations": [],
+   "passes": 35,
+   "incomplete": [
+    "color-contrast"
+   ]
+  },
+  {
+   "name": "flights",
+   "scheme": "light",
+   "violations": [],
+   "passes": 33,
+   "incomplete": []
+  },
+  {
+   "name": "flight-detail",
+   "scheme": "light",
+   "violations": [],
+   "passes": 34,
+   "incomplete": []
+  },
+  {
+   "name": "hotels",
+   "scheme": "light",
+   "violations": [],
+   "passes": 32,
+   "incomplete": [
+    "aria-prohibited-attr",
+    "color-contrast"
+   ]
+  },
+  {
+   "name": "hotel-detail",
+   "scheme": "light",
+   "violations": [],
+   "passes": 32,
+   "incomplete": [
+    "aria-prohibited-attr",
+    "color-contrast",
+    "duplicate-id-aria"
+   ]
+  },
+  {
+   "name": "saved",
+   "scheme": "light",
+   "violations": [],
+   "passes": 34,
+   "incomplete": []
+  },
+  {
+   "name": "alerts",
+   "scheme": "light",
+   "violations": [],
+   "passes": 32,
+   "incomplete": []
+  },
+  {
+   "name": "settings",
+   "scheme": "light",
+   "violations": [],
+   "passes": 32,
+   "incomplete": []
+  },
+  {
+   "name": "privacy",
+   "scheme": "light",
+   "violations": [],
+   "passes": 20,
+   "incomplete": []
+  },
+  {
+   "name": "admin",
+   "scheme": "light",
+   "violations": [],
+   "passes": 29,
+   "incomplete": []
+  },
+  {
+   "name": "guests-sheet",
+   "scheme": "light",
+   "violations": [],
+   "passes": 39,
+   "incomplete": [
+    "color-contrast"
+   ]
+  },
+  {
+   "name": "home",
+   "scheme": "dark",
+   "violations": [],
+   "passes": 35,
+   "incomplete": [
+    "color-contrast"
+   ]
+  },
+  {
+   "name": "home-hotels",
+   "scheme": "dark",
+   "violations": [],
+   "passes": 35,
+   "incomplete": [
+    "color-contrast"
+   ]
+  },
+  {
+   "name": "flights",
+   "scheme": "dark",
+   "violations": [],
+   "passes": 33,
+   "incomplete": []
+  },
+  {
+   "name": "flight-detail",
+   "scheme": "dark",
+   "violations": [],
+   "passes": 34,
+   "incomplete": []
+  },
+  {
+   "name": "hotels",
+   "scheme": "dark",
+   "violations": [],
+   "passes": 32,
+   "incomplete": [
+    "aria-prohibited-attr",
+    "color-contrast"
+   ]
+  },
+  {
+   "name": "hotel-detail",
+   "scheme": "dark",
+   "violations": [],
+   "passes": 32,
+   "incomplete": [
+    "aria-prohibited-attr",
+    "color-contrast",
+    "duplicate-id-aria"
+   ]
+  },
+  {
+   "name": "saved",
+   "scheme": "dark",
+   "violations": [],
+   "passes": 34,
+   "incomplete": []
+  },
+  {
+   "name": "alerts",
+   "scheme": "dark",
+   "violations": [],
+   "passes": 32,
+   "incomplete": []
+  },
+  {
+   "name": "settings",
+   "scheme": "dark",
+   "violations": [],
+   "passes": 32,
+   "incomplete": []
+  },
+  {
+   "name": "privacy",
+   "scheme": "dark",
+   "violations": [],
+   "passes": 20,
+   "incomplete": []
+  },
+  {
+   "name": "admin",
+   "scheme": "dark",
+   "violations": [],
+   "passes": 29,
+   "incomplete": []
+  },
+  {
+   "name": "guests-sheet",
+   "scheme": "dark",
+   "violations": [],
+   "passes": 39,
+   "incomplete": [
+    "color-contrast"
+   ]
+  }
+ ]
+}

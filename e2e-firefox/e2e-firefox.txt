@@ -1,0 +1,30 @@
+(node:3516) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ ISS-004 ARIA state attributes carry true/false (never empty) on every main screen (8962.401385ms)
+✔ ISS-005 cached fares are marked approximate, including the multi-passenger total (4323.66955ms)
+✔ ISS-006 hotel search asks each child age and sends it to the supplier (4565.712163ms)
+✔ ISS-008 build script stamps a fresh service-worker version on every build (82.7096ms)
+✔ ISS-012 no text below WCAG AA contrast on key screens, light and dark (15538.938106ms)
+﹣ ISS-018 hotel detail has no layout shift above 0.1 (0.33731ms) # layout-shift API is Chromium-only
+✔ ISS-023 dead booking buttons (ISS-002 UI side): an offer without a booking link is not presented as bookable (33175.616556ms)
+✔ ISS-029 night counts use correct Arabic grammar (1, 2, 3, 11) (6412.090644ms)
+✔ ISS-030 Latin flight data is isolated with <bdi> in the segment line (3037.806782ms)
+✔ ISS-031 #/?mode=hotels opens the hotels tab on a fresh load (1697.230775ms)
+✔ ISS-032 a saved trip whose date passed is flagged as expired (2991.832075ms)
+✔ ISS-033 live region resets on navigation; hotel names are H2; heading text is spaced (4934.811694ms)
+✔ ISS-039 landscape phone shows the search form in the first screen (1664.655689ms)
+✔ ISS-040 trip-type pills stay on one line at 320px (1631.996796ms)
+﹣ ISS-043 privacy page is readable offline (0.1449ms) # Firefox blocks SW on self-signed certs
+✔ ISS-019 delete-my-data reports failure honestly when the server cannot delete (3822.465655ms)
+✔ ISS-021 build emits robots.txt, sitemap.xml, canonical and absolute og:image (43.821929ms)
+✔ ISS-037 app modules are preloaded (no request waterfall) (0.221683ms)
+✔ ISS-035 colours outside the token block stay within a small, justified set (0.478153ms)
+﹣ ISS-007 price-drop alert reaches the user as a push notification (service worker) (0.078857ms) # CDP push delivery is Chromium-only
+ℹ tests 20
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 3
+ℹ todo 0
+ℹ duration_ms 93694.122666

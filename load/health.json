@@ -1,0 +1,1 @@
+{"ok":true,"environment":"loadtest","providers":{"flights":["Aviasales"],"hotels":["LiteAPI (اختبار)"]},"database":true,"clickout":true,"push":false,"vapidPublicKey":"","checks":{"database":true,"linkSigning":true,"affiliateMarker":true,"flights":true,"hotels":true,"push":false}}

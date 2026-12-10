@@ -1,0 +1,30 @@
+(node:2971) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ ISS-004 ARIA state attributes carry true/false (never empty) on every main screen (6731.305504ms)
+✔ ISS-005 cached fares are marked approximate, including the multi-passenger total (3878.144175ms)
+✔ ISS-006 hotel search asks each child age and sends it to the supplier (4194.577218ms)
+✔ ISS-008 build script stamps a fresh service-worker version on every build (66.518395ms)
+✔ ISS-012 no text below WCAG AA contrast on key screens, light and dark (12651.977775ms)
+✔ ISS-018 hotel detail has no layout shift above 0.1 (4223.781331ms)
+✔ ISS-023 dead booking buttons (ISS-002 UI side): an offer without a booking link is not presented as bookable (32874.642379ms)
+✔ ISS-029 night counts use correct Arabic grammar (1, 2, 3, 11) (5345.516278ms)
+✔ ISS-030 Latin flight data is isolated with <bdi> in the segment line (2303.567592ms)
+✔ ISS-031 #/?mode=hotels opens the hotels tab on a fresh load (1368.656668ms)
+✔ ISS-032 a saved trip whose date passed is flagged as expired (2597.212892ms)
+✔ ISS-033 live region resets on navigation; hotel names are H2; heading text is spaced (4630.659332ms)
+✔ ISS-039 landscape phone shows the search form in the first screen (1382.527395ms)
+✔ ISS-040 trip-type pills stay on one line at 320px (1368.479778ms)
+✔ ISS-043 privacy page is readable offline (6261.680128ms)
+✔ ISS-019 delete-my-data reports failure honestly when the server cannot delete (3436.854265ms)
+✔ ISS-021 build emits robots.txt, sitemap.xml, canonical and absolute og:image (35.081681ms)
+✔ ISS-037 app modules are preloaded (no request waterfall) (0.151112ms)
+✔ ISS-035 colours outside the token block stay within a small, justified set (0.400103ms)
+✔ ISS-007 price-drop alert reaches the user as a push notification (service worker) (6725.743037ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 100428.77016

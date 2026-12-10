@@ -1,0 +1,50 @@
+(node:4969) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ ISS-004 ARIA state attributes carry true/false (never empty) on every main screen (11441.65173ms)
+✔ ISS-005 cached fares are marked approximate, including the multi-passenger total (4294.334887ms)
+✔ ISS-006 hotel search asks each child age and sends it to the supplier (5628.730022ms)
+✔ ISS-008 build script stamps a fresh service-worker version on every build (88.587871ms)
+✔ ISS-012 no text below WCAG AA contrast on key screens, light and dark (15550.177609ms)
+﹣ ISS-018 hotel detail has no layout shift above 0.1 (0.286967ms) # layout-shift API is Chromium-only
+✔ ISS-023 dead booking buttons (ISS-002 UI side): an offer without a booking link is not presented as bookable (33268.403099ms)
+✔ ISS-029 night counts use correct Arabic grammar (1, 2, 3, 11) (6573.806347ms)
+✔ ISS-030 Latin flight data is isolated with <bdi> in the segment line (2724.807031ms)
+✔ ISS-031 #/?mode=hotels opens the hotels tab on a fresh load (1833.402614ms)
+✔ ISS-032 a saved trip whose date passed is flagged as expired (3013.882767ms)
+✔ ISS-033 live region resets on navigation; hotel names are H2; heading text is spaced (5062.752596ms)
+✔ ISS-039 landscape phone shows the search form in the first screen (1851.663289ms)
+✔ ISS-040 trip-type pills stay on one line at 320px (1901.91482ms)
+✖ ISS-043 privacy page is readable offline (6809.993205ms)
+✔ ISS-019 delete-my-data reports failure honestly when the server cannot delete (3850.727815ms)
+✔ ISS-021 build emits robots.txt, sitemap.xml, canonical and absolute og:image (50.493997ms)
+✔ ISS-037 app modules are preloaded (no request waterfall) (0.241893ms)
+✔ ISS-035 colours outside the token block stay within a small, justified set (0.612869ms)
+﹣ ISS-007 price-drop alert reaches the user as a push notification (service worker) (0.091452ms) # CDP push delivery is Chromium-only
+ℹ tests 20
+ℹ suites 0
+ℹ pass 17
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 104441.452645
+
+✖ failing tests:
+
+test at tests/e2e/regression.test.mjs:178:1
+✖ ISS-043 privacy page is readable offline (6809.993205ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /الخصوصية/. Input:
+  
+  'وين ودّك تسافر؟'
+  
+      at TestContext.<anonymous> (file:///home/runner/work/rahhal/rahhal/tests/e2e/regression.test.mjs:185:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'وين ودّك تسافر؟',
+    expected: /الخصوصية/,
+    operator: 'match',
+    diff: 'simple'
+  }
+E2E_FAILED
