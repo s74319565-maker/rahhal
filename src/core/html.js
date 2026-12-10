@@ -22,9 +22,16 @@ function flatten(v) {
   return escape(v);
 }
 
+const ARIA_STATE = /\saria-(?:selected|checked|pressed|expanded|hidden|disabled|busy|current|modal|invalid|required)="$/;
+
 export function html(strings, ...values) {
   let out = strings[0];
-  for (let i = 0; i < values.length; i++) out += flatten(values[i]) + strings[i + 1];
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i];
+    // aria-x="${bool}" must read "true"/"false": an empty value is invalid ARIA (WCAG 4.1.2).
+    const isState = ARIA_STATE.test(strings[i]) && (v == null || typeof v === 'boolean');
+    out += (isState ? String(Boolean(v)) : flatten(v)) + strings[i + 1];
+  }
   return new Raw(out);
 }
 

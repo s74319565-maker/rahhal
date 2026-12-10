@@ -48,6 +48,7 @@ export function freshenHotel(h) {
     q.out = addDays(q.in, n);
   }
   if (!isValidYmd(q.out) || diffDays(q.in, q.out) < 1) q.out = addDays(q.in, 3);
+  if (!Array.isArray(q.ages) || q.ages.length !== q.chd) { q.chd = 0; q.ages = []; }
   return q;
 }
 
@@ -71,6 +72,7 @@ export const S = {
   device: store.get('device', valid.device, null) || newDevice(),
   online: typeof navigator === 'undefined' ? true : navigator.onLine,
   health: null,
+  push: { state: 'unknown', busy: false },
   savedTab: 'flight',
 };
 

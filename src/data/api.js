@@ -20,13 +20,14 @@ export const ERROR_TEXT = {
   invalid_query: 'بيانات البحث غير صحيحة.',
   no_provider: 'لم يُربط أي مزوّد أسعار بالخادم بعد.',
   provider_error: 'المزوّد رجّع خطأ. جرّب تاريخاً أو وجهة أخرى.',
+  provider_busy: 'مزوّد الأسعار مشغول الآن. حاول بعد دقيقة.',
   not_found: 'العرض انتهى أو لم يعد متاحاً.',
   http: 'حصل خطأ غير متوقع. حاول مرة ثانية.',
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function once(path, { method, body, signal, timeout }) {
+async function once(path, { method, body, signal, timeout, allowStatus = [] }) {
   const ctrl = new AbortController();
   let reason = '';
   const timer = setTimeout(() => { reason = 'timeout'; ctrl.abort(); }, timeout);
@@ -43,7 +44,7 @@ async function once(path, { method, body, signal, timeout }) {
     });
     let data = null;
     try { data = await res.json(); } catch { data = null; }
-    if (!res.ok) {
+    if (!res.ok && !allowStatus.includes(res.status)) {
       const code = res.status === 429 ? 'rate_limited' : (data && typeof data.error === 'string' && ERROR_TEXT[data.error] ? data.error : 'http');
       throw new ApiError(code, res.status, data && typeof data.message === 'string' ? data.message.slice(0, 200) : '');
     }
@@ -60,14 +61,16 @@ async function once(path, { method, body, signal, timeout }) {
   }
 }
 
-export async function request(path, { method = 'GET', body, signal, timeout = 25000 } = {}) {
+export async function request(path, { method = 'GET', body, signal, timeout = 25000, allowStatus } = {}) {
   try {
-    return await once(path, { method, body, signal, timeout });
+    return await once(path, { method, body, signal, timeout, allowStatus });
   } catch (e) {
-    const transient = e.code === 'network' || e.code === 'timeout' || (e.status >= 502 && e.status <= 504);
+    // One retry for transient failures, but never when the server says a supplier is busy:
+    // retrying would only add load to a supplier that is already rate limiting us (ISS-016).
+    const transient = e.code === 'network' || e.code === 'timeout' || ((e.status === 502 || e.status === 504) && e.code !== 'provider_busy');
     if (method !== 'GET' || !transient || signal?.aborted) throw e;
     await sleep(800);
-    return once(path, { method, body, signal, timeout });
+    return once(path, { method, body, signal, timeout, allowStatus });
   }
 }
 

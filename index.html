@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; img-src 'self' data: https:; connect-src 'self' https:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https:; connect-src 'self' https:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; worker-src 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>سَيرو · قارن أسعار الطيران والفنادق</title>
 <meta name="claude:search" content="تطبيق جوال لمقارنة أسعار الطيران والفنادق بالعربية، يشبه محركات بحث السفر. يختار المستخدم المطارات والتواريخ من تقويم بالأسعار، ويفرز النتائج ويفلترها، ويقارن مواقع الحجز ويحفظ الرحلات ويفعّل تنبيهات الأسعار. البيانات تجريبية إلى أن يُربط الخادم.">
@@ -25,6 +25,32 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="styles/app.css">
 <script type="module" src="src/main.js"></script>
+<!-- Preload the whole module graph (kept in sync by tests/shared.test.js) so modules download in parallel. -->
+<link rel="modulepreload" href="src/core/html.js">
+<link rel="modulepreload" href="src/core/morph.js">
+<link rel="modulepreload" href="src/core/router.js">
+<link rel="modulepreload" href="src/core/icons.js">
+<link rel="modulepreload" href="src/core/brand.js">
+<link rel="modulepreload" href="src/core/format.js">
+<link rel="modulepreload" href="src/state.js">
+<link rel="modulepreload" href="src/core/store.js">
+<link rel="modulepreload" href="shared/time.js">
+<link rel="modulepreload" href="shared/query.js">
+<link rel="modulepreload" href="shared/airports.js">
+<link rel="modulepreload" href="src/config.js">
+<link rel="modulepreload" href="src/data/index.js">
+<link rel="modulepreload" href="src/data/api.js">
+<link rel="modulepreload" href="src/data/mock.js">
+<link rel="modulepreload" href="src/core/random.js">
+<link rel="modulepreload" href="shared/model.js">
+<link rel="modulepreload" href="src/views/home.js">
+<link rel="modulepreload" href="src/views/common.js">
+<link rel="modulepreload" href="shared/airlines.js">
+<link rel="modulepreload" href="src/views/art.js">
+<link rel="modulepreload" href="src/views/flights.js">
+<link rel="modulepreload" href="src/views/hotels.js">
+<link rel="modulepreload" href="src/views/account.js">
+<link rel="modulepreload" href="src/views/sheets.js">
 </head>
 <body>
 <button class="skip" type="button" data-action="skip">تخطَّ إلى المحتوى</button>

@@ -1,10 +1,12 @@
 // Responses, CORS and request guards for the API worker.
+import { localLimit, log } from './ops.js';
 
 const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
   'x-frame-options': 'DENY',
   'cross-origin-resource-policy': 'cross-origin',
+  'strict-transport-security': 'max-age=31536000; includeSubDomains',
 };
 
 export function allowedOrigins(env) {
@@ -60,13 +62,21 @@ export function safeEqual(a, b) {
 
 export const clientIp = (req) => req.headers.get('cf-connecting-ip') || 'unknown';
 
-/** Per-IP rate limit through the Workers rate-limiting binding when configured. */
-export async function rateLimit(env, key) {
-  if (!env.RL || typeof env.RL.limit !== 'function') return true;
+/**
+ * Per-IP rate limit through a Workers rate-limiting binding. If the binding is missing or
+ * throws, a per-isolate limiter with the same budget takes over: the API is never left unlimited.
+ */
+export async function rateLimit(env, key, binding = 'RL', limit = 60) {
+  const rl = env[binding];
+  if (!rl || typeof rl.limit !== 'function') {
+    if (!rateLimit.warned) { rateLimit.warned = true; log(env.ENVIRONMENT === 'production' ? 'error' : 'warn', 'ratelimit_binding_missing', { binding }); }
+    return localLimit(binding + ':' + key, limit);
+  }
   try {
-    const { success } = await env.RL.limit({ key });
+    const { success } = await rl.limit({ key });
     return success;
-  } catch {
-    return true;
+  } catch (e) {
+    log('error', 'ratelimit_failed', { binding, err: String(e).slice(0, 120) });
+    return localLimit(binding + ':' + key, limit);
   }
 }

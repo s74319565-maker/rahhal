@@ -1,3 +1,4 @@
+import { bookBtn, noLinkNote } from './common.js';
 import { html, cx, icon, money, dur, plural, topBar, emptyState, errorBox, demoNote, flightCard, layovers, airlineBadge, displayAirline, priceOf, priceLabel, cityOf, dateRange } from './common.js';
 import { S } from '../state.js';
 import { AP, tzOf } from '../../shared/airports.js';
@@ -74,7 +75,7 @@ function dateStrip(q, rest) {
   return html`<nav class="datestrip" aria-label="أسعار الأيام القريبة${q.trip === 'rt' ? ' (رحلة الذهاب)' : ''}">${days.map((d, i) => {
     const shift = diffDays(q.date, d);
     const params = { ...flightQueryToParams({ ...q, date: d, ret: q.trip === 'rt' ? addDays(q.ret, shift) : '' }), ...rest };
-    return html`<a class="${cx('ds', d === q.date && 'on', prices[i] != null && prices[i] === lo && 'lo')}" href="${buildHash('flights', null, params)}" ${d === q.date ? 'aria-current="date"' : ''}>
+    return html`<a class="${cx('ds', d === q.date && 'on', prices[i] != null && prices[i] === lo && 'lo')}" href="${buildHash('flights', null, params)}" ${d === q.date ? html`aria-current="date"` : ''}>
       <small>${fmtDate(d)}</small><b>${prices[i] != null ? money(prices[i]) : '—'}</b></a>`;
   })}</nav>`;
 }
@@ -118,11 +119,11 @@ export function resultsView() {
         <button class="${cx('tool', direct && 'on')}" aria-pressed="${direct}" data-action="toggleDirect">مباشرة فقط</button>
         <button class="${cx('tool', f.bag && 'on')}" aria-pressed="${f.bag}" data-action="setFilter" data-k="bag" data-v="${f.bag ? '' : '1'}">${icon('bag', 15)} مع حقيبة</button>
         ${pax > 1 ? html`<button class="tool" data-action="togglePriceMode">${S.settings.priceMode === 'total' ? 'عرض سعر الشخص' : 'عرض الإجمالي'}</button>` : ''}
-        ${q.trip !== 'mc' ? html`<button class="${cx('tool', alertOn && 'on')}" aria-pressed="${Boolean(alertOn)}" data-action="toggleAlert">${icon('bell', 15)} ${alertOn ? 'التنبيه مفعّل' : 'نبّهني إذا نزل السعر'}</button>` : ''}
+        ${q.trip !== 'mc' ? html`<button class="${cx('tool', alertOn && 'on')}" aria-pressed="${Boolean(alertOn)}" data-action="toggleAlert">${icon('bell', 15)} ${alertOn ? 'نراقب السعر' : S.push.state === 'on' ? 'نبّهني إذا نزل السعر' : 'راقب السعر'}</button>` : ''}
       </div>
       ${R.demo ? demoNote() : ''}
       ${(R.warnings || []).map((w) => html`<p class="note">${icon('info', 16)} ${w}</p>`)}
-      <p class="count">${list.length} من ${R.offers.length} · ${priceLabel(pax) === 'الإجمالي' ? 'الأسعار إجمالية لكل المسافرين' : 'السعر للشخص البالغ'} شامل الضرائب</p>
+      <p class="count">${list.length} من ${R.offers.length} · ${priceLabel(pax) === 'الإجمالي' ? 'الأسعار إجمالية لكل المسافرين' : 'السعر للشخص البالغ'} شامل الضرائب${R.offers.some((o) => o.approx) ? ' · الأسعار الموسومة «تقريبي» من عمليات بحث حديثة' : ''}</p>
       <div class="list-pad">${sorted.length ? sorted.map((o) => flightCard(o, tags(o), pax, detailHref(o)))
         : R.offers.length ? emptyState({ ic: 'filter', title: 'ما فيه رحلات تطابق الفلاتر', text: 'خفّف الفلاتر لتظهر خيارات أكثر.', action: html`<button class="btn" data-action="clearFilters">مسح الفلاتر</button>` })
           : emptyState({ ic: 'plane', title: 'ما لقينا رحلات لهذا البحث', text: 'جرّب تاريخاً قريباً من شريط الأيام أو وجهة قريبة.' })}</div>
@@ -134,7 +135,7 @@ export const alertKeyOf = (q) => [q.from, q.to, q.date, q.trip === 'rt' ? q.ret 
 
 function sliceDetail(s, title, code, name) {
   const ls = layovers(s);
-  const header = html`<h2 class="card-h">${title} · ${fmtDate(localDate(s.dep, s.from))}<small>${dur(s.duration)} · ${plural.stops(s.stops)}</small></h2>`;
+  const header = html`<h2 class="card-h">${title} · ${fmtDate(localDate(s.dep, s.from))}<small><span class="sr-only">، </span>${dur(s.duration)} · ${plural.stops(s.stops)}</small></h2>`;
   if (!s.segments.length) {
     const shift = dayShift(s.dep, tzOf(s.from), s.arr, tzOf(s.to));
     return html`<section class="card pad">${header}
@@ -149,7 +150,7 @@ function sliceDetail(s, title, code, name) {
     const l = ls[i];
     return html`<div class="tl">
       <div class="tl-p"><b class="tm">${clock(g.dep, tzOf(g.from))}${p1 ? html`<sup>+${p1}</sup>` : ''}</b><span>${cityOf(g.from)} (${g.from})<small>${AP[g.from]?.name || ''}</small></span></div>
-      <div class="tl-m">${airlineBadge(g.carrier || code, 24)} ${g.carrierName || name} · ${g.flight}${g.aircraft ? ' · ' + g.aircraft : ''} · ${dur(g.duration)}</div>
+      <div class="tl-m">${airlineBadge(g.carrier || code, 24)} ${g.carrierName || name} · <bdi dir="ltr">${g.flight}</bdi>${g.aircraft ? html` · <bdi dir="ltr">${g.aircraft}</bdi>` : ''} · ${dur(g.duration)}</div>
       <div class="tl-p"><b class="tm">${clock(g.arr, tzOf(g.to))}${p2 ? html`<sup>+${p2}</sup>` : ''}</b><span>${cityOf(g.to)} (${g.to})<small>${AP[g.to]?.name || ''}</small></span></div>
     </div>${l ? html`<div class="${cx('lay', (l.airportChange || l.short) && 'bad')}">${icon('clock', 16)}
       <span>توقف ${dur(l.min)} في ${cityOf(l.at)}${l.airportChange ? html` · <b>تنتقل من ${l.at} إلى ${l.next}</b>، احسب وقت التنقل بين المطارين` : ''}${l.overnight ? ' · توقف ليلي' : ''}${l.short ? ' · الوقت قصير' : ''}${l.long ? ' · توقف طويل' : ''}</span></div>` : ''}`;
@@ -183,7 +184,7 @@ export function flightDetailView() {
     <button class="${cx('iconbtn', S.saved.some((x) => x.id === o.id) && 'on')}" data-action="toggleSave" data-kind="flight" data-id="${o.id}" aria-label="حفظ الرحلة">${icon('heart', 18, S.saved.some((x) => x.id === o.id))}</button>`;
   return html`${topBar({ title: routeTitle(q), sub: routeSub(q), actions })}
     <div class="detail">
-      ${o.demo ? demoNote() : ''}
+      ${o.demo ? demoNote() : ''}${noLinkNote(o, o.sellers)}
       ${o.approx ? html`<p class="note">${icon('info', 16)} السعر من عمليات بحث حديثة وقد يتغير. السعر النهائي يظهر في موقع الحجز.</p>` : ''}
       ${o.slices.map((s, i) => sliceDetail(s, names[i], o.airline.code, displayAirline(o)))}
       <section class="card pad"><h2 class="card-h">الأمتعة والشروط</h2><ul class="conds">
@@ -194,17 +195,17 @@ export function flightDetailView() {
         ${condRow(o.refundable, 'قابلة للاسترداد قبل السفر (قد تُطبق رسوم)', 'غير قابلة للاسترداد', 'شروط الاسترداد تظهر في موقع الحجز')}
         ${condRow(o.changeable, 'يمكن تغيير الموعد (قد تُطبق رسوم)', 'لا يمكن تغيير الموعد', 'شروط التعديل تظهر في موقع الحجز')}
       </ul></section>
-      <section class="card pad" aria-labelledby="sellers-h"><h2 class="card-h" id="sellers-h">قارن مواقع الحجز<small>${plural.results(o.sellers.length, 'موقع واحد', 'موقعان', 'مواقع', 'موقعاً')}</small></h2>
+      <section class="card pad" aria-labelledby="sellers-h"><h2 class="card-h" id="sellers-h">قارن مواقع الحجز<small><span class="sr-only">، </span>${plural.results(o.sellers.length, 'موقع واحد', 'موقعان', 'مواقع', 'موقعاً')}</small></h2>
         ${o.sellers.map((s, i) => html`<div class="offer">
           <span class="plogo" aria-hidden="true">${s.name.replace(/^ال/, '').charAt(0)}</span>
           <div class="offer-t"><b>${s.name}</b><span>${s.note || (s.go ? 'تكمل الحجز في موقعهم' : 'بدون رابط حجز في هذه البيئة')}</span></div>
           <div class="offer-p">${i === 0 ? html`<span class="best-l">أفضل سعر</span>` : ''}<b>${money(S.settings.priceMode === 'total' ? s.total : (s.perAdult ?? s.total), s.currency)}</b>
-          <button class="${cx('btn sm', i && 'soft')}" data-action="book" data-i="${i}">احجز</button></div>
+          ${bookBtn(o, s, i, cx('btn sm', i && 'soft'))}</div>
         </div>`)}
         ${pax > 1 ? html`<p class="muted xs">الإجمالي التقريبي لـ ${plural.pax(pax)}: ${money(best.total, best.currency)}</p>` : ''}
       </section>
       <p class="disc">سَيرو لا يبيع التذاكر ولا يستلم أي دفعة. تكمل الحجز والدفع في الموقع الذي تختاره، وقد نحصل منه على عمولة دون أي تكلفة إضافية عليك.</p>
     </div>
     <div class="stickybar"><div><span class="muted xs">أفضل سعر لدى ${best.name}</span><div class="price">${money(priceOf(o), o.currency)}</div></div>
-      <button class="cta inline" data-action="book" data-i="0">احجز الآن</button></div>`;
+      ${bookBtn(o, best, 0, 'cta inline')}</div>`;
 }

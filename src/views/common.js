@@ -37,7 +37,7 @@ export function demoNote(text = 'هذه بيانات تجريبية: الشرك�
 }
 
 export const priceOf = (o) => (S.settings.priceMode === 'total' ? o.total : o.perAdult);
-export const priceLabel = (pax) => (S.settings.priceMode === 'total' && pax > 1 ? 'الإجمالي' : 'للشخص');
+export const priceLabel = (pax, approx = false) => (S.settings.priceMode === 'total' && pax > 1 ? (approx ? 'الإجمالي التقريبي' : 'الإجمالي') : 'للشخص');
 
 export function airlineBadge(code, size = 34) {
   return html`<span class="alogo" style="--c:${airlineColor(code)};--s:${size}px" aria-hidden="true">${code}</span>`;
@@ -94,6 +94,15 @@ export function heartBtn(kind, id, label) {
   return html`<button class="${cx('heart', on && 'on')}" data-action="toggleSave" data-kind="${kind}" data-id="${id}" aria-pressed="${on}" aria-label="${on ? 'إزالة من المحفوظات' : 'حفظ ' + label}">${icon('heart', 18, on)}</button>`;
 }
 
+/** Book button. Live offers without a booking link are disabled and say why; demo offers explain they are demo. */
+export function bookBtn(item, offer, i, cls = 'btn sm') {
+  if (item.demo || offer.go) return html`<button class="${cls}" data-action="book" data-i="${i}">${cls.includes('cta') ? 'احجز الآن' : 'احجز'}</button>`;
+  return html`<button class="${cls} na" disabled aria-describedby="na-${i}">غير متاح للحجز</button><span class="sr-only" id="na-${i}">المزوّد لم يرسل رابط حجز لهذا العرض</span>`;
+}
+
+export const noLinkNote = (it, list) => (!it.demo && list.every((o) => !o.go)
+  ? html`<p class="note warn" role="note">${icon('info', 16)} الحجز غير متاح حالياً لهذا العرض: المزوّد الحالي لا يوفر رابط حجز. تظهر الأسعار للمقارنة فقط.</p>` : '');
+
 export function flightCard(o, tags, pax, href) {
   const p = priceOf(o);
   return html`<article class="card fc" data-key="${o.id}">
@@ -105,7 +114,7 @@ export function flightCard(o, tags, pax, href) {
     ${o.slices.map((s) => sliceRow(s, o.airline.code))}
     <div class="fc-foot">
       <div class="muted xs">${displayAirline(o)}${o.bags.checked > 0 ? html` · ${icon('bag', 13)} ${o.bags.checked} كجم` : o.bags.pieces > 0 ? html` · ${icon('bag', 13)} ${o.bags.pieces === 1 ? 'حقيبة مشحونة' : o.bags.pieces + ' حقائب'}` : o.bags.checked === 0 || o.bags.pieces === 0 ? ' · بدون حقيبة مشحونة' : ''}${o.refundable === true ? ' · قابلة للاسترداد' : ''}</div>
-      <div class="end"><div class="price">${money(p, o.currency)}</div><div class="muted xs">${priceLabel(pax)} · ${o.sellers.length === 1 ? o.sellers[0].name : plural.results(o.sellers.length, 'موقع واحد', 'موقعان', 'مواقع', 'موقعاً')}</div></div>
+      <div class="end"><div class="price">${money(p, o.currency)}</div><div class="muted xs">${priceLabel(pax, o.approx)} · ${o.sellers.length === 1 ? o.sellers[0].name : plural.results(o.sellers.length, 'موقع واحد', 'موقعان', 'مواقع', 'موقعاً')}</div></div>
     </div>
   </article>`;
 }

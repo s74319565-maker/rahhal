@@ -136,3 +136,39 @@ test('formatting', () => {
   assert.equal(plural.nights(2), 'ليلتان');
   assert.equal(plural.pax(11), '11 مسافراً');
 });
+
+// ---- post-audit remediation ----
+import { readFileSync as rf } from 'node:fs';
+import { moduleGraph } from '../scripts/module-graph.mjs';
+import { parseAges, validateHotelQuery as vhq } from '../shared/query.js';
+import { html as h2 } from '../src/core/html.js';
+import { plural as pl } from '../src/core/format.js';
+
+test('ISS-004 html() writes explicit true/false for ARIA states', () => {
+  assert.equal(String(h2`<b aria-pressed="${false}" aria-selected="${true}" aria-expanded="${undefined}">${false}</b>`), '<b aria-pressed="false" aria-selected="true" aria-expanded="false"></b>');
+});
+
+test('ISS-006 child ages: one integer 0-17 per child', () => {
+  assert.deepEqual(parseAges('0,17', 2), [0, 17]);
+  for (const [v, n] of [['', 1], ['3', 2], ['18', 1], ['-1', 1], ['2.5', 1], ['a', 1], ['3,', 2]]) assert.equal(parseAges(v, n), null, v);
+  assert.deepEqual(parseAges('', 0), []);
+  const t = '2026-12-10';
+  assert.equal(vhq({ city: 'DXB', in: '2026-12-20', out: '2026-12-22', adt: 2, chd: 1 }, t).ok, false);
+  assert.deepEqual(vhq({ city: 'DXB', in: '2026-12-20', out: '2026-12-22', adt: 2, chd: 1, ages: '4' }, t).q.ages, [4]);
+});
+
+test('ISS-029 "for N nights" agrees with the number', () => {
+  assert.deepEqual([1, 2, 3, 10, 11].map(pl.forNights), ['لليلة واحدة', 'لليلتين', 'لـ3 ليالٍ', 'لـ10 ليالٍ', 'لـ11 ليلة']);
+});
+
+test('ISS-037 index.html preloads exactly the app module graph; the service worker caches all of it', () => {
+  const graph = moduleGraph('.').filter((m) => m !== 'src/main.js').sort();
+  const links = [...rf('index.html', 'utf8').matchAll(/rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]).sort();
+  assert.deepEqual(links, graph);
+  const sw = rf('sw.js', 'utf8');
+  for (const m of moduleGraph('.')) assert.ok(sw.includes(`'${m}'`), 'sw caches ' + m);
+});
+
+test('ISS-008 the service worker source keeps the build placeholder', () => {
+  assert.match(rf('sw.js', 'utf8'), /const VERSION = 'sayro-dev';/);
+});

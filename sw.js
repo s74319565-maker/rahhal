@@ -1,5 +1,6 @@
 // Service worker: the app shell works offline; prices always come from the network.
-const VERSION = 'sayro-2.1.1';
+// The build (scripts/build.mjs) replaces this value on every deploy so clients refresh their cache.
+const VERSION = 'sayro-dev';
 const SHELL = [
   './', 'index.html', 'privacy.html', 'manifest.webmanifest', 'styles/app.css',
   'icons/icon.svg', 'icons/mark.svg', 'images/hero-900.jpg', 'images/hero.jpg', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
@@ -25,7 +26,8 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return; // API, map tiles: network only
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).catch(() => caches.match('index.html')));
+    // Offline: serve the cached copy of the requested page itself (e.g. privacy.html), else the app shell.
+    e.respondWith(fetch(req).catch(async () => (await caches.match(req, { ignoreSearch: true })) || caches.match('index.html')));
     return;
   }
   // Stale-while-revalidate for the shell's own files.
@@ -36,5 +38,27 @@ self.addEventListener('fetch', (e) => {
       return res;
     }).catch(() => hit);
     return hit || fresh;
+  }));
+});
+
+// Price-drop notifications (ISS-007). The payload is decrypted by the browser; we only display it.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = {}; }
+  const title = typeof d.title === 'string' ? d.title.slice(0, 120) : 'سَيرو';
+  const url = typeof d.url === 'string' && d.url.startsWith('#/') ? d.url : '#/alerts';
+  e.waitUntil(self.registration.showNotification(title, {
+    body: typeof d.body === 'string' ? d.body.slice(0, 240) : '',
+    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', lang: 'ar', dir: 'rtl',
+    tag: typeof d.tag === 'string' ? d.tag.slice(0, 64) : 'sayro', data: { url },
+  }));
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const target = new URL('./' + (e.notification.data && e.notification.data.url || '#/alerts'), self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) if (c.url.startsWith(self.registration.scope)) { c.navigate(target); return c.focus(); }
+    return self.clients.openWindow(target);
   }));
 });

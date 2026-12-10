@@ -1,4 +1,4 @@
-import { html, cx, icon, money, plural, topBar, emptyState, errorBox, demoNote, heartBtn, stars, cityOf } from './common.js';
+import { html, cx, icon, money, plural, topBar, emptyState, errorBox, demoNote, heartBtn, stars, cityOf, bookBtn, noLinkNote } from './common.js';
 import { S } from '../state.js';
 import { AP } from '../../shared/airports.js';
 import { hotelQueryToParams } from '../../shared/query.js';
@@ -53,11 +53,11 @@ export function hotelCard(h, q, href) {
     <a class="cover" href="${href}" aria-label="${h.name + '، ' + money(perNight(h, n), h.currency) + ' لليلة'}"></a>
     <div class="hc-ph">${photo(h)}${heartBtn('hotel', h.id, 'الفندق')}${h.refundable ? html`<span class="ribbon">إلغاء مجاني متاح</span>` : ''}</div>
     <div class="hc-b">
-      <div class="hc-r"><div><h3>${h.name}</h3>${stars(h.stars)}</div>${scoreBadge(h)}</div>
+      <div class="hc-r"><div><h2 class="hc-n">${h.name}</h2>${stars(h.stars)}</div>${scoreBadge(h)}</div>
       ${h.address ? html`<p class="loc">${icon('pin', 13)} ${h.address}</p>` : ''}
       ${h.amenities.length ? html`<div class="chips-s">${h.amenities.slice(0, 3).map((a) => html`<span>${a}</span>`)}${h.breakfast ? html`<span>الإفطار متاح</span>` : ''}</div>` : ''}
       <div class="fc-foot"><span class="muted xs">${plural.results(h.offers.length, 'عرض واحد', 'عرضان', 'عروض', 'عرضاً')}</span>
-        <div class="end"><div class="price">${money(perNight(h, n), h.currency)} <small>/ ليلة</small></div><div class="muted xs">${money(h.total, h.currency)} لـ ${plural.nights(n)}</div></div></div>
+        <div class="end"><div class="price">${money(perNight(h, n), h.currency)} <small>/ ليلة</small></div><div class="muted xs">${money(h.total, h.currency)} ${plural.forNights(n)}</div></div></div>
     </div>
   </article>`;
 }
@@ -100,7 +100,10 @@ export function hotelDetailView() {
   const q = R.q;
   const back = topBar({ title: 'الفندق' });
   if (!q) return html`${back}${emptyState({ ic: 'warn', title: 'الرابط غير صالح', action: html`<a class="btn" href="#/">ابحث من جديد</a>` })}`;
-  if (R.status === 'loading' || R.status === 'idle') return html`${back}<div class="progress"><i></i></div><div class="list-pad"><div class="skel tall"></div></div>`;
+  if (R.status === 'loading' || R.status === 'idle') {
+    return html`<div class="himg skel-img" aria-hidden="true"><div class="over"><button class="iconbtn solid" data-action="back" aria-label="رجوع">${icon('back')}</button></div></div>
+      <div class="progress" role="progressbar" aria-label="جاري التحميل"><i></i></div><div class="detail"><div class="skel tall"></div><div class="skel"></div></div>`;
+  }
   if (R.status === 'error') return html`${back}${errorBox(R.error, 'retryHotels')}`;
   const h = R.hotels.find((x) => x.id === S.route.id);
   if (!h) return html`${back}${emptyState({ ic: 'warn', title: 'الفندق غير متاح لهذه التواريخ', action: html`<a class="btn" href="${buildHash('hotels', null, hotelQueryToParams(q))}">النتائج الحالية</a>` })}`;
@@ -116,7 +119,7 @@ export function hotelDetailView() {
       ${imgs.length > 1 ? html`<span class="gcount">${imgs.length} صور</span>` : ''}
     </div>
     <div class="detail">
-      ${h.demo ? demoNote() : ''}
+      ${h.demo ? demoNote() : ''}${noLinkNote(h, h.offers)}
       <section class="card pad">${stars(h.stars)}<h1 class="hname">${h.name}</h1>
         ${h.address ? html`<p class="loc">${icon('pin', 14)} ${h.address}${mapUrl ? html` · <a href="${safeUrl(mapUrl)}" target="_blank" rel="noopener noreferrer">افتح في الخريطة ${icon('ext', 13)}</a>` : ''}</p>` : ''}
         ${h.rating != null ? html`<div class="scorebox"><span class="sbadge">${h.rating.toFixed(1)}</span><div><b>${scoreLabel(h.rating)}</b><div class="muted xs">${h.reviews ? h.reviews.toLocaleString('en-US') + ' تقييم من النزلاء' : 'تقييم النزلاء'}</div></div></div>` : ''}
@@ -130,7 +133,7 @@ export function hotelDetailView() {
           <div class="offer-t"><b>${o.room || 'غرفة'}</b><span>${o.name}${o.board ? ' · ' + o.board : ''}</span>
             <div>${o.refundable === true ? html`<span class="okchip">إلغاء مجاني</span>` : o.refundable === false ? html`<span class="nochip">غير قابل للاسترداد</span>` : ''}</div></div>
           <div class="offer-p">${i === 0 ? html`<span class="best-l">أفضل سعر</span>` : ''}<b>${money(o.total / q.nights, o.currency)}</b><span class="muted xs">${money(o.total, o.currency)} للإقامة</span>
-          <button class="${cx('btn sm', i && 'soft')}" data-action="book" data-i="${i}">احجز</button></div></div>`)}
+          ${bookBtn(h, o, i, cx('btn sm', i && 'soft'))}</div></div>`)}
       </section>
       ${h.amenities.length || (dd && dd.facilities.length) ? html`<section class="card pad"><h2 class="card-h">المرافق</h2><ul class="amen">${(dd && dd.facilities.length ? dd.facilities : h.amenities).map((a) => html`<li>${icon('check', 16)} ${a}</li>`)}</ul></section>` : ''}
       ${dd && dd.description ? html`<section class="card pad"><h2 class="card-h">عن الفندق</h2><p class="desc" dir="auto">${dd.description}</p></section>` : ''}
@@ -143,7 +146,7 @@ export function hotelDetailView() {
       <p class="disc">السعر النهائي والشروط يحددها موقع الحجز. قد نحصل على عمولة دون أي تكلفة إضافية عليك.</p>
     </div>
     <div class="stickybar"><div><span class="muted xs">لليلة لدى ${best.name}</span><div class="price">${money(best.total / q.nights, best.currency)}</div></div>
-      <button class="cta inline" data-action="book" data-i="0">احجز الآن</button></div>`;
+      ${bookBtn(h, best, 0, 'cta inline')}</div>`;
 }
 
 export { AP };

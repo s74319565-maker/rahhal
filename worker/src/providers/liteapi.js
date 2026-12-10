@@ -5,9 +5,13 @@
 import { AP } from '../../../shared/airports.js';
 
 const BASE = 'https://api.liteapi.travel/v3.0';
+import { SupplierLimited } from '../lib/ops.js';
+
 export const PUBLIC_SANDBOX_KEY = 'sand_c0155ab8-c683-4f26-8f94-b5e92c5797b9';
 
-export const liteKey = (env) => env.LITEAPI_KEY || PUBLIC_SANDBOX_KEY;
+/** In production the public sandbox key is never used as a silent fallback (ISS-042). */
+export const liteKey = (env) => env.LITEAPI_KEY || (env.ENVIRONMENT === 'production' ? '' : PUBLIC_SANDBOX_KEY);
+export const liteEnabled = (env) => Boolean(liteKey(env));
 export const liteIsSandbox = (env) => /^sand/.test(liteKey(env));
 
 function headers(env, json = false) {
@@ -21,7 +25,8 @@ export function occupancies(q) {
   const rooms = [];
   for (let i = 0; i < q.rooms; i++) rooms.push({ adults: 0, children: [] });
   for (let i = 0; i < q.adt; i++) rooms[i % q.rooms].adults++;
-  for (let i = 0; i < q.chd; i++) rooms[i % q.rooms].children.push(8);
+  // Ages come from the validated query (one per child); suppliers price children by age.
+  for (let i = 0; i < q.chd; i++) rooms[i % q.rooms].children.push(q.ages[i]);
   return rooms;
 }
 
@@ -38,9 +43,10 @@ export function bookingUrl(env, hotelId, q) {
 }
 
 export function normalizeLite(j, q, env) {
-  const info = Object.fromEntries((Array.isArray(j?.hotels) ? j.hotels : []).map((h) => [h.id, h]));
+  const info = Object.fromEntries((Array.isArray(j?.hotels) ? j.hotels : []).filter((h) => h && h.id).map((h) => [h.id, h]));
   const out = [];
   for (const d of Array.isArray(j?.data) ? j.data : []) {
+    if (!d || typeof d !== 'object' || !d.hotelId) continue;
     const h = info[d.hotelId] || {};
     const offers = [];
     for (const rt of d.roomTypes || []) {
@@ -74,6 +80,7 @@ export async function liteHotels(env, q, fetchFn = fetch, signal) {
   };
   const res = await fetchFn(`${BASE}/hotels/rates`, { method: 'POST', headers: headers(env, true), body: JSON.stringify(body), signal });
   if (res.status === 204) return [];
+  if (res.status === 429) throw new SupplierLimited('liteapi', Number(res.headers.get('retry-after')) || 60);
   if (!res.ok) throw new Error(`liteapi ${res.status}`);
   return normalizeLite(await res.json(), q, env);
 }

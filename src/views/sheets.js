@@ -113,7 +113,11 @@ function guestsSheet() {
   return wrap('الغرف والضيوف', html`<div class="sheet-b">
     ${stepper('rooms', 'الغرف', 'غرفة لكل بالغ كحد أقصى', d.rooms, 1, Math.min(5, d.adt))}
     ${stepper('adt', 'البالغون', '18 سنة فأكثر', d.adt, d.rooms, 16)}
-    ${stepper('chd', 'الأطفال', 'أقل من 18 سنة', d.chd, 0, 8)}</div>`,
+    ${stepper('chd', 'الأطفال', 'أقل من 18 سنة', d.chd, 0, 8)}
+    ${d.chd ? html`<div class="ages"><p class="muted xs" id="ages-h">عمر كل طفل عند تاريخ الوصول، لأن الفنادق تسعّر الأطفال حسب العمر.</p>
+      <div class="ages-g">${d.ages.map((a, i) => html`<label class="age"><span>الطفل ${i + 1}</span>
+        <select data-age="${i}" aria-describedby="ages-h" ${a === '' ? html`aria-invalid="true"` : ''}><option value="" ${a === '' ? 'selected' : ''}>اختر العمر</option>${Array.from({ length: 18 }, (_, n) => html`<option value="${n}" ${a === n ? 'selected' : ''}>${n === 0 ? 'أقل من سنة' : n === 1 ? 'سنة' : n === 2 ? 'سنتان' : n + (n <= 10 ? ' سنوات' : ' سنة')}</option>`)}</select></label>`)}</div>
+      ${S.sheet.err ? html`<p class="form-err" role="alert">${S.sheet.err}</p>` : ''}</div>` : ''}</div>`,
   html`<button class="cta" data-action="applyGuests">تم</button>`);
 }
 

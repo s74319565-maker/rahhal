@@ -22,6 +22,14 @@ export function savedView() {
       const head = x.kind === 'flight'
         ? `${cityOf(x.params.from || x.snapshot.slices?.[0]?.from)} ← ${cityOf(x.params.to || x.snapshot.slices?.[0]?.to)} · ${x.params.date ? dateRange(x.params.date, x.params.ret) : ''}`
         : `${dateRange(x.params.in, x.params.out)}`;
+      const start = x.kind === 'flight' ? x.params.date || x.params.legs?.split('~')[0]?.split('.')[2] : x.params.in;
+      const expired = isValidYmd(start) && diffDays(S.today, start) < 0;
+      if (expired) {
+        const again = x.kind === 'flight' ? buildHash('home', null, { mode: 'flights' }) : buildHash('home', null, { mode: 'hotels' });
+        return html`<article class="card pad expired"><p class="saved-h"><span class="badge-x">انتهى</span> ${head}</p>
+          <p class="muted xs">تاريخ هذه ${x.kind === 'flight' ? 'الرحلة' : 'الإقامة'} مضى، فلا يمكن حجزها. ابحث بتاريخ جديد.</p>
+          <div class="btnrow"><a class="btn ghost" href="${again}">ابحث بتاريخ جديد</a><button class="btn ghost" data-action="toggleSave" data-kind="${x.kind}" data-id="${x.id}">إزالة</button></div></article>`;
+      }
       return html`<p class="saved-h">${head} · ${x.kind === 'flight' ? 'سعر الشخص' : 'سعر الليلة'} وقت الحفظ ${money(x.price, x.snapshot.currency)}</p>
         ${x.kind === 'flight' ? flightCard(x.snapshot, [], 1, href) : hotelCard(x.snapshot, { nights: isValidYmd(x.params.in) && isValidYmd(x.params.out) ? Math.max(1, diffDays(x.params.in, x.params.out)) : 1 }, href)}`;
     }) : emptyState({ ic: 'heart', title: 'ما حفظت شيء للحين', text: `اضغط على القلب في أي ${f ? 'رحلة' : 'فندق'} لترجع له بسرعة. عند فتحه نجيب السعر الحالي.`, action: html`<a class="btn" href="#/">ابدأ البحث</a>` })}</div>`;
@@ -45,7 +53,7 @@ function spark(history, currency) {
 
 export function alertsView() {
   const head = topBar({ title: 'تنبيهات الأسعار', back: false });
-  const intro = html`<p class="lead">نراقب سعر الرحلة ونسجّله، وتشوف هنا هل نزل أو ارتفع.</p>`;
+  const intro = html`<p class="lead">نفحص سعر كل رحلة تراقبها كل 6 ساعات ونسجّله، وتشوف هنا هل نزل أو ارتفع.</p>`;
   if (!isLive()) {
     return html`${head}${intro}<div class="list-pad">${S.localAlerts.length ? S.localAlerts.map((a) => html`<article class="card pad alert">
         <div class="alert-h"><div><b>${cityOf(a.q.from)} ← ${cityOf(a.q.to)}</b><p class="muted xs">${dateRange(a.q.date, a.q.ret)} · ${CABINS[a.q.cabin]}</p></div>
@@ -56,9 +64,18 @@ export function alertsView() {
       : emptyState({ ic: 'bell', title: 'ما عندك تنبيهات', text: 'فعّل «نبّهني إذا نزل السعر» من صفحة نتائج الرحلات.', action: html`<a class="btn" href="#/">ابحث عن رحلة</a>` })}</div>`;
   }
   const A = S.serverAlerts;
-  if (A.status === 'loading' || A.status === 'idle') return html`${head}${intro}<div class="list-pad"><div class="skel"></div></div>`;
+  const P = S.push;
+  const pushCard = html`<section class="card pad push-card" aria-labelledby="push-h"><h2 class="card-h" id="push-h">${icon('bell', 18)} إشعارات نزول السعر</h2>
+    ${P.state === 'on' ? html`<p>مفعّلة على هذا الجهاز. نرسل لك إشعاراً إذا نزل سعر أي رحلة تراقبها 3% أو أكثر.</p><button class="btn ghost" data-action="disablePush" ${P.busy ? 'disabled' : ''}>أوقف الإشعارات</button>`
+      : P.state === 'available' ? html`<p class="muted">نفحص الأسعار كل 6 ساعات. فعّل الإشعارات ليصلك تنبيه حتى والتطبيق مقفل.</p><button class="btn" data-action="enablePush" ${P.busy ? 'disabled' : ''}>فعّل الإشعارات</button>`
+        : P.state === 'denied' ? html`<p class="muted">الإشعارات مرفوضة في إعدادات المتصفح لهذا الموقع. فعّلها من إعدادات المتصفح ثم ارجع هنا. إلى ذلك الحين تشوف التغيّرات في هذه الصفحة.</p>`
+          : P.state === 'unsupported' ? html`<p class="muted">متصفحك لا يدعم الإشعارات. على iPhone أضف سَيرو إلى الشاشة الرئيسية أولاً. إلى ذلك الحين تشوف التغيّرات في هذه الصفحة.</p>`
+            : P.state === 'off-server' ? html`<p class="muted">الإشعارات غير مفعّلة في الخادم حالياً. تشوف تغيّرات الأسعار في هذه الصفحة.</p>`
+              : html`<p class="muted">جاري التحقق من الإشعارات…</p>`}
+  </section>`;
+  if (A.status === 'loading' || A.status === 'idle') return html`${head}${intro}${pushCard}<div class="list-pad"><div class="skel"></div></div>`;
   if (A.status === 'error') return html`${head}${emptyState({ ic: 'warn', title: 'ما قدرنا نجيب التنبيهات', text: ERROR_TEXT[A.error?.code] || ERROR_TEXT.http, action: html`<button class="btn" data-action="loadAlerts">حاول مرة ثانية</button>` })}`;
-  return html`${head}${intro}<div class="list-pad">${A.list.length ? A.list.map((a) => {
+  return html`${head}${intro}${pushCard}<div class="list-pad">${A.list.length ? A.list.map((a) => {
     const h = Array.isArray(a.history) ? a.history : [];
     const first = h.length ? h[0].price : a.last_price;
     const cur = a.last_price;
@@ -94,6 +111,10 @@ export function settingsView() {
         <p class="muted">نحفظ محفوظاتك وعمليات بحثك على جهازك فقط. التنبيهات تُحفظ في الخادم برقم عشوائي لجهازك، بلا اسم أو بريد.</p>
         <div class="btnrow"><a class="btn ghost" href="privacy.html">سياسة الخصوصية والشروط</a>
         <button class="btn danger" data-action="wipeData">احذف بياناتي</button></div></section>
+      ${CONFIG.contactEmail || CONFIG.contactPhone ? html`<section class="card pad" aria-labelledby="contact-h"><h2 class="card-h" id="contact-h">تواصل معنا</h2>
+        <p class="muted">لأي سؤال عن سَيرو أو بياناتك. أسئلة الحجز والإلغاء والاسترداد يجيب عليها موقع الحجز الذي حجزت منه.</p>
+        <div class="btnrow">${CONFIG.contactEmail ? html`<a class="btn ghost" href="${'mailto:' + CONFIG.contactEmail}">${icon('mail', 16)} <bdi dir="ltr">${CONFIG.contactEmail}</bdi></a>` : ''}${CONFIG.contactPhone ? html`<a class="btn ghost" href="${'tel:' + CONFIG.contactPhone.replace(/\s/g, '')}"><bdi dir="ltr">${CONFIG.contactPhone}</bdi></a>` : ''}</div>
+        ${CONFIG.company ? html`<p class="muted xs">${CONFIG.company}${CONFIG.companyReg ? ' · ' + CONFIG.companyReg : ''}</p>` : ''}</section>` : ''}
       <section class="card pad"><h2 class="card-h">عن سَيرو</h2>
         <p class="muted">سَيرو يقارن أسعار الطيران والفنادق ويحوّلك لموقع الحجز. لا نبيع التذاكر ولا نستلم أي دفعة، وقد نحصل على عمولة من موقع الحجز دون أي تكلفة إضافية عليك.</p>
         <p class="muted xs">الإصدار ${CONFIG.version}</p></section>

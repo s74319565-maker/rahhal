@@ -4,11 +4,13 @@
 
 import { localIsoToUtc, parseIsoDuration, minutesBetween } from '../../../shared/time.js';
 import { tzOf } from '../../../shared/airports.js';
+import { SupplierLimited } from '../lib/ops.js';
 
 const CABIN = { eco: 'economy', prem: 'premium_economy', biz: 'business', first: 'first' };
 
-export const duffelEnabled = (env) => Boolean(env.DUFFEL_TOKEN);
 export const duffelIsTest = (env) => String(env.DUFFEL_TOKEN || '').startsWith('duffel_test_');
+/** Test-mode Duffel data never reaches production users (ISS-023): its offers cannot be bought. */
+export const duffelEnabled = (env) => Boolean(env.DUFFEL_TOKEN) && !(env.ENVIRONMENT === 'production' && duffelIsTest(env));
 
 function passengers(q) {
   return [
@@ -84,9 +86,11 @@ export async function duffelFlights(env, q, fetchFn = fetch, signal) {
     body: JSON.stringify(body),
     signal,
   });
+  if (res.status === 429) throw new SupplierLimited('duffel', Number(res.headers.get('retry-after')) || 60);
   if (!res.ok) throw new Error(`duffel ${res.status}`);
   const j = await res.json();
   const offers = (j?.data?.offers || [])
+    .filter((o) => o && typeof o === 'object')
     .sort((a, b) => Number(a.total_amount) - Number(b.total_amount))
     .slice(0, 50)
     .map((o) => normalizeDuffel(o, q, env))

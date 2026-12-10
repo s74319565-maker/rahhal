@@ -5,7 +5,7 @@ import { morph } from './core/morph.js';
 import { parseHash, buildHash, navigate } from './core/router.js';
 import { icon } from './core/icons.js';
 import { wordmark } from './core/brand.js';
-import { money } from './core/format.js';
+import { money, plural } from './core/format.js';
 import { S, store, persist } from './state.js';
 import { isLive } from './config.js';
 import * as data from './data/index.js';
@@ -143,7 +143,7 @@ function ensureHotels(q, force = false) {
   hotelCtrl?.abort();
   hotelCtrl = new AbortController();
   S.hotels = { key, q: v.q, status: 'loading', hotels: [], error: null, demo: !isLive() };
-  S.hq = { city: v.q.city, in: v.q.in, out: v.q.out, rooms: v.q.rooms, adt: v.q.adt, chd: v.q.chd };
+  S.hq = { city: v.q.city, in: v.q.in, out: v.q.out, rooms: v.q.rooms, adt: v.q.adt, chd: v.q.chd, ages: v.q.ages };
   persist('lastHotel');
   rememberSearch('h', hotelQueryToParams(v.q));
   data.searchHotels(v.q, hotelCtrl.signal).then((res) => {
@@ -181,9 +181,62 @@ function syncAlertKeys() {
     : S.localAlerts.map((a) => alertKeyOf(a.q)));
 }
 
+/* ---------------- price-drop notifications ---------------- */
+
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol === 'https:';
+
+/** Works out whether this device can receive, has, or refused price-drop notifications. */
+async function refreshPush() {
+  if (!isLive()) { S.push.state = 'demo'; return; }
+  if (!pushSupported()) { S.push.state = 'unsupported'; return; }
+  if (!S.health) S.health = await data.health();
+  if (!S.health.push || !S.health.vapidPublicKey) { S.push.state = 'off-server'; return; }
+  if (Notification.permission === 'denied') { S.push.state = 'denied'; return; }
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = reg && await reg.pushManager.getSubscription();
+  S.push.state = sub ? 'on' : 'available';
+}
+
+const b64uToBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+
+async function enablePush() {
+  if (S.push.busy) return;
+  S.push.busy = true; render();
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { S.push.state = perm === 'denied' ? 'denied' : 'available'; return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(S.health.vapidPublicKey) });
+    await data.subscribePush(S.device, sub.toJSON());
+    S.push.state = 'on';
+    toast('فعّلنا إشعارات نزول السعر على هذا الجهاز');
+  } catch {
+    toast('ما قدرنا نفعّل الإشعارات. حاول مرة ثانية.');
+  } finally {
+    S.push.busy = false; render();
+  }
+}
+
+async function disablePush() {
+  S.push.busy = true; render();
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg && await reg.pushManager.getSubscription();
+    await data.unsubscribePush(S.device);
+    if (sub) await sub.unsubscribe();
+    S.push.state = 'available';
+    toast('أوقفنا الإشعارات على هذا الجهاز');
+  } catch {
+    toast('ما قدرنا نوقف الإشعارات. حاول مرة ثانية.');
+  } finally {
+    S.push.busy = false; render();
+  }
+}
+
 /* ---------------- routing ---------------- */
 
 let histIdx = 0;
+let firstRoute = true;
 const scrollMem = new Map();
 
 function onRoute() {
@@ -203,9 +256,11 @@ function onRoute() {
   if (r.name === 'flights' || r.name === 'flight') ensureFlights(r.q);
   if (r.name === 'hotels' || r.name === 'hotel') ensureHotels(r.q);
   if (r.name === 'hotel') ensureDetails(r.id);
-  if (r.name === 'alerts') loadAlerts();
+  if (r.name === 'alerts') { loadAlerts(); refreshPush().then(render).catch(() => {}); }
   if (r.name === 'settings' && !S.health) data.health().then((h) => { S.health = h; render(); });
-  if (r.name === 'home' && prevName !== 'home' && r.q.mode) S.mode = r.q.mode === 'hotels' ? 'hotels' : 'flights';
+  if (r.name === 'home' && (prevName !== 'home' || firstRoute) && r.q.mode) S.mode = r.q.mode === 'hotels' ? 'hotels' : 'flights';
+  firstRoute = false;
+  if (prevName !== r.name) $('#live').textContent = '';
   document.title = (TITLES[r.name] || 'سَيرو') + (r.name === 'home' ? ' · قارن أسعار الطيران والفنادق' : ' · سَيرو');
   render();
   const y = goingBack ? scrollMem.get(state.idx) || 0 : 0;
@@ -290,7 +345,10 @@ async function toggleAlert() {
   try {
     const existing = S.serverAlerts.list.find((a) => [a.from, a.to, a.date, a.ret || '', a.cabin].join('|') === key);
     if (existing) { await data.deleteAlert(S.device, existing.id); toast('أوقفنا التنبيه'); }
-    else { await data.createAlert(S.device, q); toast('بنراقب السعر ونسجّله لك'); }
+    else {
+      await data.createAlert(S.device, q);
+      toast(S.push.state === 'on' ? 'بنراقب السعر ونرسل لك إشعاراً إذا نزل' : 'بنراقب السعر. فعّل الإشعارات من صفحة التنبيهات ليصلك تنبيه إذا نزل');
+    }
     S.serverAlerts.list = await data.listAlerts(S.device);
     syncAlertKeys();
     render();
@@ -307,7 +365,7 @@ function book(i) {
   if (!s) return;
   const title = isFlight
     ? `${cityOf(S.flights.q.from)} ← ${cityOf(S.flights.q.to)}`
-    : `${it.name} · ${S.hotels.q.nights} ليالٍ`;
+    : `${it.name} · ${plural.nights(S.hotels.q.nights)}`;
   const price = isFlight ? (S.settings.priceMode === 'total' ? s.total : s.perAdult ?? s.total) : s.total;
   const ov = { seller: s.name, price, currency: s.currency, title, demo: it.demo, url: s.go ? data.goUrl(s.go) : '', shown: false, opened: false };
   if (ov.url) {
@@ -410,13 +468,17 @@ const A = {
     closeSheet();
   },
   openPax: () => openSheet({ type: 'pax', draft: { adt: S.fq.adt, chd: S.fq.chd, inf: S.fq.inf, cabin: S.fq.cabin } }),
-  openGuests: () => openSheet({ type: 'guests', draft: { rooms: S.hq.rooms, adt: S.hq.adt, chd: S.hq.chd } }),
+  openGuests: () => openSheet({ type: 'guests', draft: { rooms: S.hq.rooms, adt: S.hq.adt, chd: S.hq.chd, ages: [...(S.hq.ages || [])].slice(0, S.hq.chd) } }),
   step: (el) => {
     const d = S.sheet.draft;
     const k = el.dataset.k;
     d[k] += Number(el.dataset.d);
     if (S.sheet.type === 'pax') d.inf = Math.min(d.inf, d.adt);
-    else d.rooms = Math.min(d.rooms, d.adt);
+    else {
+      d.rooms = Math.min(d.rooms, d.adt);
+      d.ages = Array.from({ length: d.chd }, (_, i) => (d.ages[i] ?? ''));
+      S.sheet.err = '';
+    }
     renderLayer();
   },
   setDraft: (el) => {
@@ -425,7 +487,13 @@ const A = {
     renderLayer();
   },
   applyPax: () => { Object.assign(S.fq, S.sheet.draft); persist('lastFlight'); closeSheet(); },
-  applyGuests: () => { Object.assign(S.hq, S.sheet.draft); persist('lastHotel'); closeSheet(); },
+  applyGuests: () => {
+    const d = S.sheet.draft;
+    if (d.ages.some((a) => a === '')) { S.sheet.err = 'اختر عمر كل طفل'; renderLayer(); layerEl.querySelector('select[aria-invalid="true"]')?.focus(); return; }
+    Object.assign(S.hq, d);
+    persist('lastHotel');
+    closeSheet();
+  },
   openFlightFilters: () => openSheet({ type: 'ff', draft: readFlightFilters(S.route.q) }),
   openHotelFilters: () => openSheet({ type: 'hf', draft: readHotelFilters(S.route.q) }),
   draftToggle: (el) => {
@@ -482,6 +550,8 @@ const A = {
     } catch { toast('ما قدرنا نحذف التنبيه، حاول مرة ثانية'); }
   },
   loadAlerts,
+  enablePush,
+  disablePush,
   book: (el) => book(el.dataset.i),
   share,
   editSearch: () => {
@@ -501,10 +571,18 @@ const A = {
     }
     S.wipeArmed = false;
     if (isLive()) {
-      for (const a of S.serverAlerts.list) { try { await data.deleteAlert(S.device, a.id); } catch { /* keep going */ } }
+      try {
+        await data.unsubscribePush(S.device).catch(() => {});
+        await data.deleteAllAlerts(S.device);
+      } catch {
+        // Keep the device id so the user can retry; never claim a deletion that did not happen.
+        toast('ما قدرنا نحذف تنبيهاتك من الخادم. تحقق من الاتصال وحاول مرة ثانية.');
+        render();
+        return;
+      }
     }
     ['saved', 'recent', 'localAlerts', 'lastFlight', 'lastHotel', 'settings', 'device'].forEach((k) => store.remove(k));
-    toast('حذفنا بياناتك من هذا الجهاز');
+    toast(isLive() ? 'حذفنا بياناتك من هذا الجهاز ومن الخادم' : 'حذفنا بياناتك من هذا الجهاز');
     setTimeout(() => location.replace(location.pathname), 600);
   },
   closeSheet: () => closeSheet(),
@@ -535,6 +613,15 @@ document.addEventListener('submit', (e) => {
     const v = validateHotelQuery(S.hq, S.today);
     if (!v.ok) { S.formError = v.error; render(); return; }
     navigate('hotels', null, hotelQueryToParams(v.q));
+  }
+});
+
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.matches('select[data-age]') && S.sheet && S.sheet.type === 'guests') {
+    S.sheet.draft.ages[Number(t.dataset.age)] = t.value === '' ? '' : Number(t.value);
+    S.sheet.err = '';
+    renderLayer();
   }
 });
 
@@ -593,11 +680,14 @@ function loadLeaflet() {
   leafletPromise = new Promise((resolve, reject) => {
     const css = document.createElement('link');
     css.rel = 'stylesheet';
-    css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';
+    // Official Leaflet 1.9.4 build with the integrity hashes published on leafletjs.com (ISS-022).
+    css.href = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+    css.integrity = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
     css.crossOrigin = 'anonymous';
     document.head.appendChild(css);
     const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+    s.src = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+    s.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
     s.crossOrigin = 'anonymous';
     s.onload = () => resolve(window.L);
     s.onerror = () => { leafletPromise = null; reject(new Error('leaflet')); };
@@ -641,7 +731,7 @@ function mountMap() {
 
 applyTheme();
 syncAlertKeys();
-if (isLive()) loadAlerts();
+if (isLive()) { loadAlerts(); refreshPush().catch(() => {}); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }

@@ -3,6 +3,7 @@
 // Docs: https://support.travelpayouts.com/hc/en-us/articles/203956163
 
 import { paxWeight } from '../../../shared/query.js';
+import { SupplierLimited } from '../lib/ops.js';
 import { hash } from '../../../src/core/random.js';
 
 const BASE = 'https://api.travelpayouts.com/aviasales/v3';
@@ -13,6 +14,7 @@ export const tpEnabled = (env) => Boolean(env.TP_TOKEN);
 async function call(env, path, params, fetchFn, signal) {
   const url = `${BASE}/${path}?${new URLSearchParams(params)}`;
   const res = await fetchFn(url, { headers: { 'X-Access-Token': env.TP_TOKEN, accept: 'application/json' }, signal });
+  if (res.status === 429) throw new SupplierLimited('travelpayouts', Number(res.headers.get('retry-after')) || 60);
   if (!res.ok) throw new Error(`travelpayouts ${res.status}`);
   const j = await res.json();
   if (j && j.success === false) throw new Error('travelpayouts error: ' + String(j.error || '').slice(0, 80));
@@ -30,7 +32,8 @@ export function deepLink(env, link) {
 
 /** One Data API row -> the shared offer shape (sellers get signed tokens later). */
 export function normalizeTp(d, q, currency, env) {
-  if (!d || !d.departure_at || !Number.isFinite(Number(d.price))) return null;
+  if (!d || typeof d !== 'object' || !d.departure_at || !Number.isFinite(Number(d.price)) || Number.isNaN(Date.parse(d.departure_at))) return null;
+  if (d.return_at && Number.isNaN(Date.parse(d.return_at))) return null;
   const from = CODE3.test(d.origin_airport) ? d.origin_airport : d.origin;
   const to = CODE3.test(d.destination_airport) ? d.destination_airport : d.destination;
   const durTo = Number(d.duration_to || (d.return_at ? 0 : d.duration) || 0);
@@ -66,7 +69,7 @@ export async function tpFlights(env, q, fetchFn = fetch, signal) {
   const j = await call(env, 'prices_for_dates', params, fetchFn, signal);
   const cur = String(j.currency || currency).toUpperCase();
   const offers = (Array.isArray(j.data) ? j.data : [])
-    .filter((d) => String(d.departure_at || '').slice(0, 10) === q.date && (q.trip !== 'rt' || String(d.return_at || '').slice(0, 10) === q.ret))
+    .filter((d) => d && typeof d === 'object' && String(d.departure_at || '').slice(0, 10) === q.date && (q.trip !== 'rt' || String(d.return_at || '').slice(0, 10) === q.ret))
     .map((d) => normalizeTp(d, q, cur, env)).filter(Boolean);
   return { offers };
 }

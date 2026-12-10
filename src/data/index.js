@@ -82,6 +82,9 @@ export async function listAlerts(device) {
 export async function createAlert(device, q) {
   return request('/api/alerts', { method: 'POST', body: { device, from: q.from, to: q.to, date: q.date, ret: q.trip === 'rt' ? q.ret : '', cabin: q.cabin } });
 }
+export async function deleteAllAlerts(device) {
+  return request('/api/alerts?' + qs({ device }), { method: 'DELETE' });
+}
 export async function deleteAlert(device, id) {
   return request('/api/alerts/' + encodeURIComponent(id) + '?' + qs({ device }), { method: 'DELETE' });
 }
@@ -89,9 +92,17 @@ export async function deleteAlert(device, id) {
 export async function health() {
   if (!isLive()) return { live: false };
   try {
-    const d = await request('/api/health', { timeout: 8000 });
-    return { live: true, flights: d?.providers?.flights || [], hotels: d?.providers?.hotels || [] };
+    const d = await request('/api/health', { timeout: 8000, allowStatus: [503] });
+    return { live: true, degraded: d?.ok === false, flights: d?.providers?.flights || [], hotels: d?.providers?.hotels || [], push: d?.push === true, vapidPublicKey: typeof d?.vapidPublicKey === 'string' ? d.vapidPublicKey : '' };
   } catch {
     return { live: true, down: true };
   }
+}
+
+/* Web Push: one subscription per device, used only for price-drop alerts. */
+export async function subscribePush(device, subscription) {
+  return request('/api/push', { method: 'POST', body: { device, subscription } });
+}
+export async function unsubscribePush(device) {
+  return request('/api/push?' + qs({ device }), { method: 'DELETE' });
 }

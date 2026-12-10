@@ -30,6 +30,8 @@ export const plural = {
   rooms: (n) => agree(n, 'غرفة', 'غرفتان', 'غرف', 'غرفة'),
   guests: (n) => agree(n, 'ضيف', 'ضيفان', 'ضيوف', 'ضيفاً'),
   results: (n, w1, w2, wFew, wMany) => agree(n, w1, w2, wFew, wMany),
+  /** "for N nights" with the preposition attached: لليلة واحدة، لليلتين، لـ3 ليالٍ، لـ11 ليلة. */
+  forNights: (n) => (n === 1 ? 'لليلة واحدة' : n === 2 ? 'لليلتين' : 'لـ' + agree(n, '', '', 'ليالٍ', 'ليلة')),
   stops: (n) => (n === 0 ? 'مباشرة' : n === 1 ? 'توقف واحد' : n === 2 ? 'توقفان' : n + ' توقفات'),
 };
 

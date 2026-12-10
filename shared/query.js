@@ -74,6 +74,14 @@ export function flightQueryToParams(q) {
 
 export const flightKey = (q) => JSON.stringify(flightQueryToParams(q));
 
+/** Child ages travel as "3,10" (0–17 each). Returns an array, or null when malformed. */
+export function parseAges(v, count) {
+  const list = Array.isArray(v) ? v : v == null || v === '' ? [] : String(v).split(',');
+  const ages = list.map((a) => (a === '' || a == null ? NaN : Number(a)));
+  if (ages.length !== count || ages.some((a) => !Number.isInteger(a) || a < 0 || a > 17)) return null;
+  return ages;
+}
+
 export function validateHotelQuery(input, today) {
   const city = input.city;
   const rooms = int(input.rooms, 1, 5, 1);
@@ -81,13 +89,15 @@ export function validateHotelQuery(input, today) {
   const chd = int(input.chd, 0, 8, 0);
   if (!isIata(city)) return { ok: false, error: 'اختر مدينة من القائمة' };
   if ([rooms, adt, chd].some(Number.isNaN) || rooms > adt) return { ok: false, error: 'عدد الغرف أو الضيوف غير صحيح' };
+  const ages = parseAges(input.ages, chd);
+  if (!ages) return { ok: false, error: 'اختر عمر كل طفل (من 0 إلى 17 سنة)' };
   if (!dateOk(input.in, today) || !isValidYmd(input.out)) return { ok: false, error: 'تاريخ الوصول غير صحيح' };
   const nights = diffDays(input.in, input.out);
   if (nights < 1 || nights > 30) return { ok: false, error: 'مدة الإقامة من ليلة إلى 30 ليلة' };
-  return { ok: true, q: { city: AP[city].cityCode, in: input.in, out: input.out, rooms, adt, chd, nights } };
+  return { ok: true, q: { city: AP[city].cityCode, in: input.in, out: input.out, rooms, adt, chd, ages, nights } };
 }
 
-export const hotelQueryToParams = (q) => ({ city: q.city, in: q.in, out: q.out, rooms: q.rooms, adt: q.adt, chd: q.chd || '' });
+export const hotelQueryToParams = (q) => ({ city: q.city, in: q.in, out: q.out, rooms: q.rooms, adt: q.adt, chd: q.chd || '', ages: q.chd ? (q.ages || []).join(',') : '' });
 export const hotelKey = (q) => JSON.stringify(hotelQueryToParams(q));
 
 /** Fresh default dates relative to today. */
@@ -96,7 +106,7 @@ export function defaultFlightQuery(today) {
     legs: [{ from: 'RUH', to: 'DXB', date: addDays(today, 10) }, { from: 'DXB', to: 'IST', date: addDays(today, 14) }] };
 }
 export function defaultHotelQuery(today) {
-  return { city: 'DXB', in: addDays(today, 10), out: addDays(today, 13), rooms: 1, adt: 2, chd: 0 };
+  return { city: 'DXB', in: addDays(today, 10), out: addDays(today, 13), rooms: 1, adt: 2, chd: 0, ages: [] };
 }
 
 /** Rough cost weight of non-adult passengers for estimated totals. */

@@ -110,7 +110,8 @@ test('LiteAPI rates normalize both offerRetailRate shapes', () => {
   assert.equal(list[0].offers[1].refundable, true);
   assert.equal(list[0].offers[0].url, 'https://book.example/h/lp1?in=2026-12-20');
   assert.equal(list[1].name, 'lp2');
-  assert.deepEqual(occupancies({ rooms: 2, adt: 3, chd: 1 }), [{ adults: 2, children: [8] }, { adults: 1, children: [] }]);
+  // Was children: [8] (hard-coded age, ISS-006). Ages now come from the validated query.
+  assert.deepEqual(occupancies({ rooms: 2, adt: 3, chd: 2, ages: [5, 12] }), [{ adults: 2, children: [5] }, { adults: 1, children: [12] }]);
   assert.equal(bookingUrl({}, 'x', q), null);
 });
 
@@ -162,7 +163,7 @@ test('flight search merges providers and signs click-out tokens', async () => {
   assert.equal(loc.searchParams.get('marker'), '999');
   assert.match(loc.searchParams.get('sub_id'), /^[a-f0-9]{30,32}$/);
   await Promise.all(c.waits);
-  assert.match(db.runs[0].sql, /^INSERT INTO clicks/);
+  assert.match(db.runs[0].sql, /^INSERT OR IGNORE INTO clicks/); // ISS-025: one counted click per token
   assert.equal(db.runs[0].args[5], 420);
 });
 
