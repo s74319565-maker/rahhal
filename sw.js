@@ -1,5 +1,5 @@
 // Service worker: the app shell works offline; prices always come from the network.
-const VERSION = 'sayro-2.1.0';
+const VERSION = 'sayro-2.1.1';
 const SHELL = [
   './', 'index.html', 'privacy.html', 'manifest.webmanifest', 'styles/app.css',
   'icons/icon.svg', 'icons/mark.svg', 'images/hero-900.jpg', 'images/hero.jpg', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
