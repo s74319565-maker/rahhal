@@ -1,6 +1,6 @@
 {
-  "name": "رحّال · قارن أسعار الطيران والفنادق",
-  "short_name": "رحّال",
+  "name": "سَيرو · قارن أسعار الطيران والفنادق",
+  "short_name": "سَيرو",
   "description": "قارن أسعار الطيران والفنادق من عدة مواقع حجز واحجز عند الأرخص.",
   "lang": "ar",
   "dir": "rtl",
@@ -9,8 +9,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f2f4f8",
-  "theme_color": "#0b2340",
+  "background_color": "#f1f5f6",
+  "theme_color": "#0b1f33",
   "categories": ["travel"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

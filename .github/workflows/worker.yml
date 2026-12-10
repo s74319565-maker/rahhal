@@ -47,12 +47,12 @@ jobs:
         working-directory: worker
         run: |
           set -euo pipefail
-          find_id() { $WRANGLER d1 list --json | jq -r '.[] | select(.name=="rahhal-db") | .uuid' | head -n1; }
+          find_id() { $WRANGLER d1 list --json | jq -r '.[] | select(.name=="sayro-db") | .uuid' | head -n1; }
           ID="$(find_id || true)"
-          if [ -z "$ID" ]; then $WRANGLER d1 create rahhal-db; ID="$(find_id)"; fi
+          if [ -z "$ID" ]; then $WRANGLER d1 create sayro-db; ID="$(find_id)"; fi
           test -n "$ID"
           sed -i "s/__D1_ID__/${ID}/" wrangler.toml
-          $WRANGLER d1 migrations apply rahhal-db --remote
+          $WRANGLER d1 migrations apply sayro-db --remote
 
       - name: Deploy worker
         if: steps.cf.outputs.skip == 'false'

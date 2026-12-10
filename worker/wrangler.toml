@@ -1,7 +1,7 @@
-# Cloudflare Worker for Rahhal. The deploy workflow fills in database_id.
+# Cloudflare Worker for Sayro. The deploy workflow fills in database_id.
 # Secrets (set by the workflow from GitHub secrets, never committed):
 #   LINK_SECRET, ADMIN_TOKEN, TP_TOKEN, TP_MARKER, DUFFEL_TOKEN, LITEAPI_KEY
-name = "rahhal-api"
+name = "sayro-api"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
 workers_dev = true
@@ -21,7 +21,7 @@ crons = ["17 */6 * * *"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "rahhal-db"
+database_name = "sayro-db"
 database_id = "__D1_ID__"
 migrations_dir = "migrations"
 

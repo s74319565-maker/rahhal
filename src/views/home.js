@@ -6,6 +6,7 @@ import { fmtDate, addDays, diffDays } from '../../shared/time.js';
 import { isLive } from '../config.js';
 import { mockFlights, mockHotels } from '../data/mock.js';
 import { art, WATERY } from './art.js';
+import { wordmark, BRAND } from '../core/brand.js';
 import { buildHash } from '../core/router.js';
 import { flightQueryToParams, hotelQueryToParams } from '../../shared/query.js';
 
@@ -129,7 +130,7 @@ export function homeView() {
   const f = S.mode === 'flights';
   return html`<section class="hero">
       <svg class="hero-deco" viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden="true"><circle cx="40" cy="30" r="120" fill="rgba(255,255,255,.04)"/><path d="M-20 230 C 110 60, 270 40, 430 150" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="1.6" stroke-dasharray="5 8"/><circle cx="300" cy="78" r="4" fill="#ff6a2b"/></svg>
-      <p class="hero-k">رحّال</p>
+      <div class="hero-k">${wordmark(38)}<span class="tagline">${BRAND.tagline}</span></div>
       <h1 class="hero-t">${f ? 'وين ودّك تسافر؟' : 'دوّر على فندقك بأرخص سعر'}</h1>
       <div class="seg" role="tablist" aria-label="نوع البحث">
         <button role="tab" id="tab-f" aria-selected="${f}" aria-controls="search-panel" class="${cx(f && 'on')}" data-action="setMode" data-v="flights">${icon('plane', 17)} طيران</button>
@@ -140,7 +141,7 @@ export function homeView() {
     ${isLive() ? '' : demoNote('نسخة تجريبية: الأسعار والشركات وهمية إلى أن يُربط الخادم بمزودي الأسعار.')}
     ${f ? deals() : hotelDeals()}
     ${recent()}
-    <section class="sec why" aria-label="مزايا رحّال">
+    <section class="sec why" aria-label="مزايا سَيرو">
       <div><b>نقارن لك</b><span>أسعار عدة مواقع في شاشة واحدة</span></div>
       <div><b>بدون رسوم</b><span>تدفع سعر الموقع نفسه</span></div>
       <div><b>تنبيه السعر</b><span>نراقب السعر بدلاً منك</span></div>

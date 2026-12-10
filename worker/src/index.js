@@ -1,4 +1,4 @@
-// Rahhal API worker (Cloudflare Workers).
+// Sayro API worker (Cloudflare Workers).
 //   GET  /api/health                 which suppliers are connected
 //   GET  /api/flights?...            merged flight offers (Travelpayouts + Duffel)
 //   GET  /api/calendar?from&to&month cheapest fare per day
@@ -31,7 +31,7 @@ function withTimeout(ms) {
 
 async function cached(key, ttlSec, produce) {
   const cache = globalThis.caches && globalThis.caches.default;
-  const req = new Request('https://cache.rahhal.internal/' + encodeURIComponent(key));
+  const req = new Request('https://cache.sayro.internal/' + encodeURIComponent(key));
   if (cache) {
     const hit = await cache.match(req);
     if (hit) return hit.json();
@@ -131,7 +131,7 @@ async function hotelInfo(url, env) {
 async function go(url, env, ctx) {
   const p = await verifyToken(url.searchParams.get('t'), env.LINK_SECRET || '');
   if (!p || !hostAllowed(p.u, env)) {
-    return new Response('هذا الرابط انتهى أو غير صالح. ارجع إلى رحّال وابحث من جديد.', { status: 410, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
+    return new Response('هذا الرابط انتهى أو غير صالح. ارجع إلى سَيرو وابحث من جديد.', { status: 410, headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
   }
   const id = crypto.randomUUID();
   const dest = new URL(p.u);
@@ -225,7 +225,7 @@ async function route(req, env, ctx) {
   if (path === '/api/hotel' && req.method === 'GET') return hotelInfo(url, env);
   if (path === '/api/alerts' || path.startsWith('/api/alerts/')) return alerts(req, url, env);
   if (path === '/admin/stats' && req.method === 'GET') return adminStats(req, url, env);
-  if (path === '/') return json({ name: 'rahhal-api', ok: true });
+  if (path === '/') return json({ name: 'sayro-api', ok: true });
   return fail('not_found', 404);
 }
 

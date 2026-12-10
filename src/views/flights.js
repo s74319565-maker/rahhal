@@ -126,7 +126,7 @@ export function resultsView() {
       <div class="list-pad">${sorted.length ? sorted.map((o) => flightCard(o, tags(o), pax, detailHref(o)))
         : R.offers.length ? emptyState({ ic: 'filter', title: 'ما فيه رحلات تطابق الفلاتر', text: 'خفّف الفلاتر لتظهر خيارات أكثر.', action: html`<button class="btn" data-action="clearFilters">مسح الفلاتر</button>` })
           : emptyState({ ic: 'plane', title: 'ما لقينا رحلات لهذا البحث', text: 'جرّب تاريخاً قريباً من شريط الأيام أو وجهة قريبة.' })}</div>
-      <p class="disc">رحّال يقارن الأسعار ولا يبيع التذاكر. تحجز وتدفع في موقع الحجز، وقد نحصل منه على عمولة دون أي تكلفة عليك. ${R.sources?.length ? 'المصادر: ' + R.sources.join('، ') : ''}</p>
+      <p class="disc">سَيرو يقارن الأسعار ولا يبيع التذاكر. تحجز وتدفع في موقع الحجز، وقد نحصل منه على عمولة دون أي تكلفة عليك. ${R.sources?.length ? 'المصادر: ' + R.sources.join('، ') : ''}</p>
     </div>`;
 }
 
@@ -203,7 +203,7 @@ export function flightDetailView() {
         </div>`)}
         ${pax > 1 ? html`<p class="muted xs">الإجمالي التقريبي لـ ${plural.pax(pax)}: ${money(best.total, best.currency)}</p>` : ''}
       </section>
-      <p class="disc">رحّال لا يبيع التذاكر ولا يستلم أي دفعة. تكمل الحجز والدفع في الموقع الذي تختاره، وقد نحصل منه على عمولة دون أي تكلفة إضافية عليك.</p>
+      <p class="disc">سَيرو لا يبيع التذاكر ولا يستلم أي دفعة. تكمل الحجز والدفع في الموقع الذي تختاره، وقد نحصل منه على عمولة دون أي تكلفة إضافية عليك.</p>
     </div>
     <div class="stickybar"><div><span class="muted xs">أفضل سعر لدى ${best.name}</span><div class="price">${money(priceOf(o), o.currency)}</div></div>
       <button class="cta inline" data-action="book" data-i="0">احجز الآن</button></div>`;

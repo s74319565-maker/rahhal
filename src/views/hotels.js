@@ -91,7 +91,7 @@ export function hotelResultsView() {
       <p class="muted xs map-attr">الخريطة: OpenStreetMap. اضغط على السعر لفتح الفندق.</p>` : ''}
     <div class="list-pad">${list.length ? list.map((h) => hotelCard(h, q, href(h)))
       : emptyState({ ic: 'filter', title: R.hotels.length ? 'ما فيه فنادق تطابق الفلاتر' : 'ما لقينا فنادق متاحة', action: R.hotels.length ? html`<button class="btn" data-action="clearFilters">مسح الفلاتر</button>` : '' })}</div>
-    <p class="disc">رحّال يقارن الأسعار ولا يبيع الغرف. تكمل الحجز والدفع في موقع الحجز، وقد نحصل منه على عمولة دون أي تكلفة عليك.</p>
+    <p class="disc">سَيرو يقارن الأسعار ولا يبيع الغرف. تكمل الحجز والدفع في موقع الحجز، وقد نحصل منه على عمولة دون أي تكلفة عليك.</p>
   </div>`;
 }
 

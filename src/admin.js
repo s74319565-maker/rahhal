@@ -5,7 +5,7 @@ import { html } from './core/html.js';
 import { money } from './core/format.js';
 
 const $ = (s) => document.querySelector(s);
-const KEY = 'rahhal-admin-token';
+const KEY = 'sayro-admin-token';
 
 function bar(label, n, max) {
   return html`<div class="pbar"><span>${label}</span><span class="trk"><i style="width:${max ? Math.round(n / max * 100) : 0}%"></i></span><b>${n}</b></div>`;

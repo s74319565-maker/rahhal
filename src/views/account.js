@@ -94,8 +94,8 @@ export function settingsView() {
         <p class="muted">نحفظ محفوظاتك وعمليات بحثك على جهازك فقط. التنبيهات تُحفظ في الخادم برقم عشوائي لجهازك، بلا اسم أو بريد.</p>
         <div class="btnrow"><a class="btn ghost" href="privacy.html">سياسة الخصوصية والشروط</a>
         <button class="btn danger" data-action="wipeData">احذف بياناتي</button></div></section>
-      <section class="card pad"><h2 class="card-h">عن رحّال</h2>
-        <p class="muted">رحّال يقارن أسعار الطيران والفنادق ويحوّلك لموقع الحجز. لا نبيع التذاكر ولا نستلم أي دفعة، وقد نحصل على عمولة من موقع الحجز دون أي تكلفة إضافية عليك.</p>
+      <section class="card pad"><h2 class="card-h">عن سَيرو</h2>
+        <p class="muted">سَيرو يقارن أسعار الطيران والفنادق ويحوّلك لموقع الحجز. لا نبيع التذاكر ولا نستلم أي دفعة، وقد نحصل على عمولة من موقع الحجز دون أي تكلفة إضافية عليك.</p>
         <p class="muted xs">الإصدار ${CONFIG.version}</p></section>
     </div>`;
 }

@@ -4,6 +4,7 @@ import { html } from './core/html.js';
 import { morph } from './core/morph.js';
 import { parseHash, buildHash, navigate } from './core/router.js';
 import { icon } from './core/icons.js';
+import { wordmark } from './core/brand.js';
 import { money } from './core/format.js';
 import { S, store, persist } from './state.js';
 import { isLive } from './config.js';
@@ -31,7 +32,7 @@ const VIEWS = {
   home: homeView, flights: resultsView, flight: flightDetailView, hotels: hotelResultsView, hotel: hotelDetailView,
   saved: savedView, alerts: alertsView, settings: settingsView,
 };
-const TITLES = { home: 'رحّال', flights: 'نتائج الرحلات', flight: 'تفاصيل الرحلة', hotels: 'الفنادق', hotel: 'الفندق', saved: 'المحفوظات', alerts: 'التنبيهات', settings: 'الإعدادات' };
+const TITLES = { home: 'سَيرو', flights: 'نتائج الرحلات', flight: 'تفاصيل الرحلة', hotels: 'الفنادق', hotel: 'الفندق', saved: 'المحفوظات', alerts: 'التنبيهات', settings: 'الإعدادات' };
 const ROOT = ['home', 'saved', 'alerts', 'settings'];
 
 function navView() {
@@ -46,7 +47,7 @@ function render() {
   const offline = S.online ? '' : html`<p class="offline" role="status">${icon('wifiOff', 16)} أنت غير متصل. المحفوظات متاحة، والبحث يحتاج اتصال.</p>`;
   morph(mainEl, html`${offline}${view ? view() : emptyState({ ic: 'warn', title: 'الصفحة غير موجودة', action: html`<a class="btn" href="#/">الرئيسية</a>` })}`);
   morph($('#tabbar'), html`${navView()}`);
-  morph($('#topnav'), html`<a class="brand" href="#/" aria-label="رحّال، الرئيسية"><span class="mark" aria-hidden="true">ر</span>رحّال</a><nav aria-label="التنقل">${navView()}</nav>`);
+  morph($('#topnav'), html`<a class="brand" href="#/" aria-label="سَيرو، الرئيسية">${wordmark(34)}</a><nav aria-label="التنقل">${navView()}</nav>`);
   document.body.classList.toggle('has-tabs', ROOT.includes(S.route.name));
   renderLayer();
   mountMap();
@@ -205,7 +206,7 @@ function onRoute() {
   if (r.name === 'alerts') loadAlerts();
   if (r.name === 'settings' && !S.health) data.health().then((h) => { S.health = h; render(); });
   if (r.name === 'home' && prevName !== 'home' && r.q.mode) S.mode = r.q.mode === 'hotels' ? 'hotels' : 'flights';
-  document.title = (TITLES[r.name] || 'رحّال') + (r.name === 'home' ? ' · قارن أسعار الطيران والفنادق' : ' · رحّال');
+  document.title = (TITLES[r.name] || 'سَيرو') + (r.name === 'home' ? ' · قارن أسعار الطيران والفنادق' : ' · سَيرو');
   render();
   const y = goingBack ? scrollMem.get(state.idx) || 0 : 0;
   window.scrollTo(0, y);

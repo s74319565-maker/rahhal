@@ -1,4 +1,4 @@
-// HTTP client for the Rahhal API worker: timeouts, cancellation, one retry on
+// HTTP client for the Sayro API worker: timeouts, cancellation, one retry on
 // transient failures, and errors the UI can explain in plain Arabic.
 
 import { CONFIG } from '../config.js';

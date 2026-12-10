@@ -8,7 +8,7 @@ import { zonedToUtc, addDays, diffDays, weekday, daysInMonth } from '../../share
 import { paxWeight } from '../../shared/query.js';
 
 export const DEMO_AIRLINES = [
-  { code: 'R1', name: 'رحّال للطيران (تجريبي)', pm: 1.05 },
+  { code: 'R1', name: 'المدار للطيران (تجريبي)', pm: 1.05 },
   { code: 'N2', name: 'نجد إيرويز (تجريبي)', pm: 0.93 },
   { code: 'K3', name: 'الخليج الأزرق (تجريبي)', pm: 1.08 },
   { code: 'S4', name: 'صفوة إير (تجريبي)', pm: 0.86 },

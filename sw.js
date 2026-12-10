@@ -1,10 +1,10 @@
 // Service worker: the app shell works offline; prices always come from the network.
-const VERSION = 'rahhal-2.0.0';
+const VERSION = 'sayro-2.0.0';
 const SHELL = [
   './', 'index.html', 'privacy.html', 'manifest.webmanifest', 'styles/app.css',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png',
   'src/main.js', 'src/config.js', 'src/state.js',
-  'src/core/html.js', 'src/core/morph.js', 'src/core/router.js', 'src/core/random.js', 'src/core/format.js', 'src/core/icons.js', 'src/core/store.js',
+  'src/core/html.js', 'src/core/brand.js', 'src/core/morph.js', 'src/core/router.js', 'src/core/random.js', 'src/core/format.js', 'src/core/icons.js', 'src/core/store.js',
   'src/data/index.js', 'src/data/api.js', 'src/data/mock.js',
   'src/views/common.js', 'src/views/home.js', 'src/views/flights.js', 'src/views/hotels.js', 'src/views/account.js', 'src/views/sheets.js', 'src/views/art.js',
   'shared/airports.js', 'shared/airlines.js', 'shared/query.js', 'shared/time.js', 'shared/model.js',

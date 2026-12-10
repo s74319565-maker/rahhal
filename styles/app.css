@@ -1,28 +1,28 @@
-/* Rahhal — night-navy and paper, one saffron accent for the main action, green for cheapest.
+/* Sayro — night ink, oasis turquoise for the brand and selection, sunset coral for the main action, green for cheapest.
    Mobile: single column, bottom tab bar, sheets rise from the bottom.
    Desktop (≥ 960px): top navigation, wider cards, centred dialogs. */
 
 :root {
-  --navy: #0b2340; --navy2: #143b66; --ink: #0f1b2d; --muted: #5f6e83; --line: #e3e8ef;
-  --bg: #f2f4f8; --card: #ffffff; --soft: #eaf1fa; --accent: #ff6a2b; --accent-ink: #ffffff;
-  --good: #0a875b; --good-bg: #e1f4ec; --bad: #b42318; --bad-bg: #fdecec; --warn: #9a4a0b; --warn-bg: #fff4e5;
-  --hero1: #0b2340; --hero2: #143b66; --hero3: #1c5a8e;
+  --navy: #0b1f33; --navy2: #0b7a75; --brand: #14b8a6; --ink: #0f1b2d; --muted: #5f6e83; --line: #e3e8ef;
+  --bg: #f1f5f6; --card: #ffffff; --soft: #e3f4f2; --accent: #cc4418; --sunset: #ff6b3d; --accent-ink: #ffffff;
+  --good: #087a52; --good-bg: #e1f4ec; --bad: #b42318; --bad-bg: #fdecec; --warn: #9a4a0b; --warn-bg: #fff4e5;
+  --hero1: #0b1f33; --hero2: #0f3346; --hero3: #0e5a5e;
   --font: "SF Arabic", "Segoe UI", "Noto Sans Arabic", "Noto Kufi Arabic", Tahoma, system-ui, sans-serif;
   --r: 16px; --shadow: 0 14px 34px rgba(11, 35, 64, .14);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ink: #e8eef7; --muted: #9aa9bd; --line: #233247; --bg: #0b1422; --card: #111d2e; --soft: #18304e;
-    --navy: #8fb8ea; --navy2: #6aa1e0; --good: #3dd39a; --good-bg: #0f2e24; --bad: #ff8a80; --bad-bg: #3a1716;
-    --warn: #ffc27a; --warn-bg: #3a2810; --hero1: #071222; --hero2: #0e2746; --hero3: #143a64;
+    --ink: #e6f0f1; --muted: #93a8b0; --line: #1f3540; --bg: #08151d; --card: #0f2029; --soft: #0f3036;
+    --navy: #a7e9e0; --navy2: #3fd1c2; --brand: #2dd4bf; --accent: #e2582a; --sunset: #ff7a50; --good: #3dd39a; --good-bg: #0f2e24; --bad: #ff8a80; --bad-bg: #3a1716;
+    --warn: #ffc27a; --warn-bg: #3a2810; --hero1: #061322; --hero2: #0a2636; --hero3: #0b3f45;
     --shadow: 0 14px 34px rgba(0, 0, 0, .45); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --ink: #e8eef7; --muted: #9aa9bd; --line: #233247; --bg: #0b1422; --card: #111d2e; --soft: #18304e;
-  --navy: #8fb8ea; --navy2: #6aa1e0; --good: #3dd39a; --good-bg: #0f2e24; --bad: #ff8a80; --bad-bg: #3a1716;
-  --warn: #ffc27a; --warn-bg: #3a2810; --hero1: #071222; --hero2: #0e2746; --hero3: #143a64;
+  --ink: #e6f0f1; --muted: #93a8b0; --line: #1f3540; --bg: #08151d; --card: #0f2029; --soft: #0f3036;
+  --navy: #a7e9e0; --navy2: #3fd1c2; --brand: #2dd4bf; --accent: #e2582a; --sunset: #ff7a50; --good: #3dd39a; --good-bg: #0f2e24; --bad: #ff8a80; --bad-bg: #3a1716;
+  --warn: #ffc27a; --warn-bg: #3a2810; --hero1: #061322; --hero2: #0a2636; --hero3: #0b3f45;
   --shadow: 0 14px 34px rgba(0, 0, 0, .45); color-scheme: dark;
 }
 
@@ -77,7 +77,7 @@ body.has-tabs .tabbar { display: flex; }
 .btn.wide { width: 100%; margin-top: 12px; }
 .btnrow { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .link { border: 0; background: none; color: var(--navy2); cursor: pointer; padding: 6px; }
-.cta { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; min-height: 52px; margin-top: 12px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font-size: 17px; font-weight: 600; cursor: pointer; text-decoration: none; box-shadow: 0 8px 18px rgba(255, 106, 43, .3); }
+.cta { display: flex; width: 100%; align-items: center; justify-content: center; gap: 8px; min-height: 52px; margin-top: 12px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font-size: 17px; font-weight: 600; cursor: pointer; text-decoration: none; box-shadow: 0 8px 18px rgba(204, 68, 24, .28); }
 .cta:disabled { background: var(--line); color: var(--muted); box-shadow: none; cursor: default; }
 .cta.inline { width: auto; margin: 0; padding: 0 26px; }
 .iconbtn { flex: none; width: 44px; height: 44px; border: 0; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, .13); color: #fff; cursor: pointer; }
@@ -210,7 +210,7 @@ body.has-tabs .tabbar { display: flex; }
 .tag { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; }
 .tag.cheap { background: var(--good-bg); color: var(--good); }
 .tag.fast { background: var(--soft); color: var(--navy2); }
-.tag.best { background: color-mix(in srgb, var(--accent) 14%, var(--card)); color: #c2410c; }
+.tag.best { background: var(--soft); color: var(--navy2); }
 .tag.soft { background: var(--bg); color: var(--muted); }
 .heart { width: 40px; height: 40px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--card) 92%, transparent); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
 .heart.on { color: #e11d48; }
@@ -428,3 +428,16 @@ body.has-tabs .tabbar { display: flex; }
 .pbar > span:first-child { width: 110px; flex: none; }
 .pbar .trk { flex: 1; height: 8px; overflow: hidden; border-radius: 4px; background: var(--bg); }
 .pbar .trk i { display: block; height: 100%; border-radius: 4px; background: var(--navy2); }
+
+/* ---------- brand ---------- */
+.wordmark { display: inline-flex; align-items: center; gap: 10px; }
+.wordmark .logo { flex: none; border-radius: 11px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
+.wm-t { display: grid; line-height: 1.05; }
+.wm-t b { font-size: 22px; font-weight: 800; letter-spacing: -.2px; }
+.wm-t small { font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; opacity: .7; direction: ltr; text-align: end; }
+.hero-k { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tagline { font-size: 13px; color: #9fe3da; }
+.topnav .brand .wm-t b { font-size: 20px; }
+.plogo.brand { background: none; padding: 0; overflow: hidden; }
+.pill.on, .chip.on, .segl button.on { border-color: var(--brand); }
+.hero-deco circle:last-child { fill: var(--sunset); }

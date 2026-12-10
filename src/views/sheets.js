@@ -7,6 +7,7 @@ import { fmtDate, fmtMonth, addMonths, daysInMonth, weekday, diffDays } from '..
 import { BUCKETS, applyFlightFilters, maxStops, depBucket } from './flights.js';
 import { applyHotelFilters, perNight } from './hotels.js';
 import { priceOf } from './common.js';
+import { logoMark } from '../core/brand.js';
 
 function wrap(title, body, foot = '', full = false) {
   return html`<div class="scrim${S.sheet.shown ? ' still' : ''}" data-action="scrim">
@@ -194,8 +195,8 @@ export function overlayView() {
       <a class="cta" href="${r.url}" target="_blank" rel="noopener noreferrer sponsored" data-action="closeOverlay">${icon('ext', 18)} افتح ${r.seller}</a>`;
   }
   return html`<div class="overlay" role="dialog" aria-modal="true" aria-labelledby="ov-title" tabindex="-1">
-    <div class="hop" aria-hidden="true"><span class="plogo lg brand">ر</span><span class="dots"><i></i><i></i><i></i></span><span class="plogo lg">${initial}</span></div>
+    <div class="hop" aria-hidden="true"><span class="plogo lg brand">${logoMark(58)}</span><span class="dots"><i></i><i></i><i></i></span><span class="plogo lg">${initial}</span></div>
     ${body}<p class="muted sm">${r.title}</p><div class="price">${money(r.price, r.currency)}</div>
     <p class="muted xs">لا نضيف أي رسوم. السعر النهائي يحدده موقع الحجز.</p>
-    <button class="btn ghost" data-action="closeOverlay">رجوع إلى رحّال</button></div>`;
+    <button class="btn ghost" data-action="closeOverlay">رجوع إلى سَيرو</button></div>`;
 }
