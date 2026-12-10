@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Deploy app (GitHub Pages)
 
 on:
   push:
@@ -15,16 +15,52 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run lint
+      - run: npm test
+
   deploy:
+    needs: check
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Build site
+        env:
+          API_BASE: ${{ vars.API_BASE }}
+        run: |
+          set -euo pipefail
+          mkdir _site
+          cp -r index.html privacy.html admin.html manifest.webmanifest sw.js icons styles src shared _site/
+          touch _site/.nojekyll
+          # Cache-bust the service worker on every deploy.
+          sed -i "s/const VERSION = 'rahhal-2.0.0';/const VERSION = 'rahhal-${GITHUB_SHA::8}';/" _site/sw.js
+          if [ -n "${API_BASE}" ]; then
+            if ! [[ "${API_BASE}" =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._/-]*)?$ ]]; then
+              echo "::error::API_BASE must be an https URL such as https://rahhal-api.NAME.workers.dev"; exit 1
+            fi
+            BASE="${API_BASE%/}"
+            ORIGIN="$(echo "$BASE" | grep -oE '^https://[^/]+')"
+            sed -i "s#__API_BASE__#${BASE}#" _site/src/config.js
+            # Narrow the content security policy to the API origin.
+            sed -i "s#connect-src 'self' https:#connect-src 'self' ${ORIGIN}#" _site/index.html
+            sed -i "s#connect-src https:#connect-src ${ORIGIN}#" _site/admin.html
+            echo "Live mode: ${BASE}"
+          else
+            echo "::notice::API_BASE is not set, so the app runs on demo data. See docs/SETUP.md."
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

@@ -1,0 +1,80 @@
+name: Deploy API (Cloudflare Worker)
+
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', 'shared/**', 'src/core/random.js', '.github/workflows/worker.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER: npx --yes wrangler@4
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Cloudflare access
+        id: cf
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]; then
+            echo "::notice::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets to deploy the API. See docs/SETUP.md."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.cf.outputs.skip == 'false'
+        with:
+          node-version: 22
+
+      - name: Test
+        if: steps.cf.outputs.skip == 'false'
+        run: npm install --no-audit --no-fund && npm test
+
+      - name: Database (create once, then migrate)
+        if: steps.cf.outputs.skip == 'false'
+        working-directory: worker
+        run: |
+          set -euo pipefail
+          find_id() { $WRANGLER d1 list --json | jq -r '.[] | select(.name=="rahhal-db") | .uuid' | head -n1; }
+          ID="$(find_id || true)"
+          if [ -z "$ID" ]; then $WRANGLER d1 create rahhal-db; ID="$(find_id)"; fi
+          test -n "$ID"
+          sed -i "s/__D1_ID__/${ID}/" wrangler.toml
+          $WRANGLER d1 migrations apply rahhal-db --remote
+
+      - name: Deploy worker
+        if: steps.cf.outputs.skip == 'false'
+        working-directory: worker
+        run: $WRANGLER deploy
+
+      - name: Secrets
+        if: steps.cf.outputs.skip == 'false'
+        working-directory: worker
+        env:
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          TP_TOKEN: ${{ secrets.TP_TOKEN }}
+          TP_MARKER: ${{ secrets.TP_MARKER }}
+          DUFFEL_TOKEN: ${{ secrets.DUFFEL_TOKEN }}
+          LITEAPI_KEY: ${{ secrets.LITEAPI_KEY }}
+        run: |
+          set -euo pipefail
+          EXISTING="$($WRANGLER secret list 2>/dev/null || true)"
+          if ! grep -q '"LINK_SECRET"' <<< "$EXISTING"; then
+            openssl rand -hex 32 | $WRANGLER secret put LINK_SECRET
+          fi
+          for NAME in ADMIN_TOKEN TP_TOKEN TP_MARKER DUFFEL_TOKEN LITEAPI_KEY; do
+            VAL="${!NAME:-}"
+            if [ -n "$VAL" ]; then printf '%s' "$VAL" | $WRANGLER secret put "$NAME"; fi
+          done
