@@ -134,7 +134,7 @@ function hotelCard(c, d1, d2, live, tall) {
   </a>`;
 }
 
-function feed(f) {
+function feed() {
   const from = S.fq.from;
   const live = isLive();
   const d1 = addDays(S.today, 14);
@@ -145,7 +145,8 @@ function feed(f) {
     const tallA = i % 2 === 0;
     const a = () => flightCard(fl[i], from, d1, addDays(S.today, 21), live, tallA);
     const b = () => hotelCard(ho[i], d1, addDays(S.today, 16), live, !tallA);
-    items.push(...(f ? [a(), b()] : [b(), a()]));
+    // Same order in both tabs: switching tabs then only re-renders the form, not 12 cards (ISS-036).
+    items.push(a(), b());
   }
   const col1 = items.filter((_, i) => i % 2 === 0);
   const col2 = items.filter((_, i) => i % 2 === 1);
@@ -178,5 +179,5 @@ export function homeView() {
     ${isLive() ? '' : demoNote('نسخة تجريبية: الأسعار والشركات وهمية إلى أن يُربط الخادم بمزودي الأسعار.')}
     ${perks()}
     ${recent()}
-    ${feed(f)}`;
+    ${feed()}`;
 }
