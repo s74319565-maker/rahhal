@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>رحّال</title>
+<meta name="claude:search" content="تطبيق جوال تجريبي لمقارنة أسعار الطيران والفنادق بالعربية. يختار المستخدم المطارات والتواريخ من تقويم يعرض الأسعار، ويفرز النتائج ويفلترها، ثم يقارن أسعار عدة مواقع حجز ويُحوَّل إلى الموقع الأرخص. يشبه تطبيقات محركات بحث السفر، والشركات والأسعار فيه وهمية.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b2340">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Plan: night-navy hero, white cards, one saffron accent for the main action, green for the cheapest.
+   Layout: a phone-width app shell with a bottom tab bar; screens stack, sheets rise from the bottom. */
+:root{
+  --navy:#0b2340;--navy2:#143b66;--ink:#0f1b2d;--muted:#66758a;--line:#e5e9f0;--bg:#f2f4f8;--card:#fff;
+  --accent:#ff6a2b;--good:#0c9a68;--goodbg:#e3f5ee;--soft:#eaf1fa;
+  --font:"Readex Pro","Segoe UI",Tahoma,system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#d9dfe8;font:400 15px/1.5 var(--font);color:var(--ink)}
+button{font-family:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid #ffb38f;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#shell{position:relative;max-width:440px;height:100%;margin:0 auto;background:var(--bg);overflow:hidden;display:flex;flex-direction:column}
+@media (min-width:480px){#shell{box-shadow:0 0 0 1px #c9d1dc,0 20px 60px rgba(11,35,64,.18)}}
+#screen{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none}
+#screen::-webkit-scrollbar{display:none}
+#tabbar{display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#tabbar button{flex:1;border:0;background:none;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#8b98aa;cursor:pointer;position:relative}
+#tabbar button.on{color:var(--navy)}
+#tabbar .n{position:absolute;top:4px;inset-inline-end:calc(50% - 22px);background:var(--accent);color:#fff;font-size:10px;min-width:16px;height:16px;border-radius:8px;display:grid;place-items:center;padding:0 4px}
+.muted{color:var(--muted)} .sm{font-size:13px} .xs{font-size:12px}
+.end{text-align:end}
+.demo{font-size:12px;color:var(--muted);text-align:center;padding:18px 24px 28px;margin:0}
+</style>
+
+<div id="shell">
+  <main id="screen"></main>
+  <nav id="tabbar" aria-label="التنقل"></nav>
+  <div id="sheet-root"></div>
+  <div id="redir-root"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<style>
+/* Home */
+.hero{position:relative;overflow:hidden;background:linear-gradient(165deg,var(--navy) 0%,var(--navy2) 75%,#1c5a8e 100%);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 18px 74px}
+.hero .deco{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.brandrow{position:relative;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:24px;font-weight:700;letter-spacing:-.5px}
+.logo i{font-style:normal;color:var(--accent)}
+.iconbtn{width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.13);color:#fff;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.iconbtn.light{background:var(--bg);color:var(--ink)}
+.hero h1{position:relative;font-size:25px;font-weight:600;margin:20px 0 14px;line-height:1.3}
+.seg{position:relative;display:flex;gap:4px;background:rgba(255,255,255,.12);border-radius:14px;padding:4px}
+.seg button{flex:1;border:0;background:none;color:#c8daf0;padding:10px;border-radius:11px;font-size:15px;font-weight:500;display:flex;gap:7px;justify-content:center;align-items:center;cursor:pointer}
+.seg button.on{background:#fff;color:var(--navy)}
+.scard{position:relative;z-index:2;background:#fff;margin:-56px 14px 0;border-radius:20px;padding:14px;box-shadow:0 14px 34px rgba(11,35,64,.15)}
+.triptype{display:flex;gap:8px;margin-bottom:12px}
+.pill{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer}
+.pill.on{background:var(--soft);border-color:#b7cfec;color:var(--navy)}
+.box{border:1px solid var(--line);border-radius:14px}
+.od{position:relative}
+.fld{display:flex;gap:12px;align-items:center;width:100%;border:0;background:none;padding:11px 14px;text-align:start;cursor:pointer;min-width:0}
+.fld.box{border:1px solid var(--line)}
+.fld .tx{flex:1;min-width:0}
+.fld .k,.fld .v,.fld .s{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fld .k{font-size:12px;color:var(--muted)}
+.fld .v{font-size:17px;font-weight:600}
+.fld .v.sm{font-size:15px}
+.fld .v em{font-style:normal;font-size:13px;color:var(--muted);font-weight:500}
+.fld .s{font-size:12px;color:var(--muted)}
+.fld .ico{color:var(--navy2);display:grid;place-items:center}
+.od .fld+.fld{border-top:1px solid var(--line)}
+.od .fld{padding-inline-end:62px}
+.swap{position:absolute;inset-inline-end:14px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:var(--navy);cursor:pointer;box-shadow:0 2px 8px rgba(11,35,64,.08);transition:transform .25s}
+.swap:active{transform:translateY(-50%) rotate(180deg)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.mt{margin-top:10px}
+.addret .v{color:var(--accent)}
+.cta{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;background:var(--accent);color:#fff;font-size:17px;font-weight:600;padding:15px;cursor:pointer;box-shadow:0 8px 18px rgba(255,106,43,.32)}
+.cta:disabled{background:#c9d1dc;box-shadow:none;cursor:default}
+.cta.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.sec{padding:24px 16px 10px}
+.sec h2{font-size:18px;font-weight:600;margin:0}
+.sec p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.hscroll{display:flex;gap:12px;overflow-x:auto;padding:4px 16px 10px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.deal{flex:0 0 156px;scroll-snap-align:start;background:#fff;border-radius:16px;overflow:hidden;border:1px solid var(--line);cursor:pointer;text-align:start;padding:0}
+.deal .art{height:104px}
+.art svg{display:block;width:100%;height:100%}
+.deal .b{padding:9px 11px 11px}
+.deal b{display:block;font-size:15px}
+.deal .p{font-size:13px;color:var(--muted)}
+.deal .p strong{color:var(--good);font-size:15px}
+.recent{margin:0 16px;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.rrow{display:flex;gap:12px;align-items:center;width:100%;border:0;background:none;padding:12px 14px;text-align:start;cursor:pointer}
+.rrow+.rrow{border-top:1px solid var(--line)}
+.rrow .ri{width:36px;height:36px;border-radius:10px;background:var(--soft);color:var(--navy2);display:grid;place-items:center;flex:0 0 auto}
+.rrow .tx{flex:1;min-width:0}
+.rrow b{display:block;font-weight:500}
+.why{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 16px}
+.why div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 10px;font-size:12px;color:var(--muted)}
+.why b{display:block;color:var(--ink);font-size:14px;margin-bottom:2px}
+</style>
+
+<style>
+/* Results */
+.bar{position:sticky;top:0;z-index:6;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 12px 12px;display:flex;align-items:center;gap:10px}
+.bar .t{flex:1;min-width:0}
+.bar .t b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .t small{display:block;color:#b4c8e1;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.datestrip{display:flex;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line);scrollbar-width:none}
+.datestrip::-webkit-scrollbar{display:none}
+.ds{flex:1 0 auto;min-width:78px;padding:9px 6px 7px;border:0;border-bottom:3px solid transparent;background:none;text-align:center;cursor:pointer}
+.ds small{display:block;font-size:11px;color:var(--muted)}
+.ds b{font-size:13px;font-weight:600}
+.ds.lo b{color:var(--good)}
+.ds.on{border-bottom-color:var(--accent);background:#fff8f4}
+.progress{height:3px;background:#d8e2ee;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--accent);animation:prog 1.3s ease-out forwards}
+@keyframes prog{to{width:92%}}
+.loading-t{display:flex;gap:10px;align-items:center;padding:14px 16px;color:var(--muted);font-size:13px}
+.spin{width:18px;height:18px;border-radius:50%;border:2px solid #d0dae6;border-top-color:var(--accent);animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.skel{height:132px;margin:0 12px 10px;border-radius:16px;background:#fff;border:1px solid var(--line);position:relative;overflow:hidden}
+.skel::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(11,35,64,.05),transparent);animation:sh 1.1s infinite}
+@keyframes sh{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
+.sorts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 12px 0}
+.sort{border:1px solid var(--line);background:#fff;border-radius:12px;padding:7px 4px;text-align:center;cursor:pointer}
+.sort.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy)}
+.sort small{display:block;font-size:12px;color:var(--muted)}
+.sort b{display:block;font-size:15px;font-weight:600}
+.tools{display:flex;gap:8px;padding:10px 12px;overflow-x:auto;scrollbar-width:none}
+.tools::-webkit-scrollbar{display:none}
+.tool{display:flex;gap:6px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 12px;font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
+.tool.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.tool .n{background:var(--accent);color:#fff;border-radius:99px;font-size:11px;padding:0 6px}
+.count{padding:0 16px 8px;font-size:13px;color:var(--muted)}
+.fc{position:relative;background:#fff;border-radius:16px;margin:0 12px 10px;padding:12px 14px;border:1px solid var(--line);cursor:pointer}
+.tags{display:flex;gap:6px;margin-bottom:4px;padding-inline-end:40px;min-height:26px}
+.tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px}
+.tag.cheap{background:var(--goodbg);color:var(--good)}
+.tag.fast{background:#e6eefc;color:#1e4fc9}
+.tag.best{background:#fff0e7;color:#c2410c}
+.fc .heart{position:absolute;top:8px;inset-inline-end:8px}
+.legrow{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:center;padding:6px 0}
+.alogo{width:34px;height:34px;border-radius:9px;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700;letter-spacing:.5px}
+.lg{display:flex;align-items:center;gap:10px}
+.tm{font-size:17px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.tm sup{font-size:10px;color:var(--accent);margin-inline-start:2px}
+.code{font-size:12px;color:var(--muted)}
+.lg .mid{flex:1;text-align:center;font-size:12px;color:var(--muted);min-width:0}
+.track{position:relative;height:2px;background:#cdd6e1;margin:5px 0}
+.track i{position:absolute;top:-3px;width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid #e8930c;transform:translateX(50%)}
+.direct{color:var(--good)}
+.stoptxt{color:#b45f06}
+.fc-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;border-top:1px dashed var(--line);margin-top:6px;padding-top:10px}
+.fc-foot .muted{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.pr{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pr small{font-size:12px;font-weight:400;color:var(--muted)}
+.heart{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.94);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.heart.on{color:#e11d48}
+.empty{text-align:center;padding:40px 24px;display:grid;justify-items:center;gap:10px;color:var(--muted)}
+.empty .ei{width:64px;height:64px;border-radius:20px;background:var(--soft);color:var(--navy2);display:grid;place-items:center}
+.empty b{color:var(--ink);font-size:17px}
+.empty .cta{width:auto;padding:12px 22px}
+</style>
+
+<style>
+/* Details */
+.dcard{background:#fff;border-radius:16px;margin:12px;padding:14px;border:1px solid var(--line)}
+.dcard h3{margin:0 0 8px;font-size:16px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dcard h3 small{font-size:12px;font-weight:400;color:var(--muted)}
+.route{font-size:20px;font-weight:600}
+.tl{position:relative;padding-inline-start:22px;margin:8px 0}
+.tl::before{content:"";position:absolute;inset-inline-start:6px;top:12px;bottom:12px;border-inline-start:2px dashed #c3cfdd}
+.tl-p{position:relative;display:flex;gap:10px;align-items:baseline}
+.tl-p::before{content:"";position:absolute;inset-inline-start:-22px;top:7px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--navy)}
+.tl-p .tm{min-width:52px;font-size:16px}
+.tl-p .ap{font-size:14px}
+.tl-p .ap small{display:block;color:var(--muted);font-size:12px}
+.tl-m{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px;padding:10px 0}
+.tl-m .alogo{width:24px;height:24px;font-size:9px;border-radius:6px}
+.lay{margin:6px 0 10px;background:#fff6ec;color:#9a4a0b;border-radius:10px;padding:8px 10px;font-size:13px;display:flex;gap:6px;align-items:center}
+.bagrow{display:flex;gap:10px;align-items:center;padding:8px 0;font-size:14px}
+.bagrow .ok{color:var(--good)} .bagrow .no{color:#b42318}
+.offer{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.offer:first-of-type{border-top:0}
+.plogo{width:40px;height:40px;border-radius:11px;color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px;flex:0 0 auto}
+.offer .info{flex:1;min-width:0}
+.offer .info b{display:block;font-weight:500;font-size:14px}
+.offer .info span{font-size:12px;color:var(--muted)}
+.offer .pp{text-align:end}
+.offer .pp b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.offer .best-l{font-size:11px;color:var(--good);font-weight:600}
+.bookbtn{border:0;background:var(--accent);color:#fff;border-radius:10px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer;margin-top:4px}
+.bookbtn.alt{background:var(--soft);color:var(--navy)}
+.okchip{display:inline-block;font-size:11px;font-weight:500;color:var(--good);background:var(--goodbg);border-radius:6px;padding:1px 6px;margin-inline-end:4px}
+.stickybar{position:sticky;bottom:0;z-index:5;background:#fff;border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px}
+.stickybar .cta{width:auto;margin:0;padding:13px 26px}
+.disc{font-size:12px;color:var(--muted);padding:0 16px 16px;margin:0}
+.himg{position:relative;height:240px}
+.himg .over{position:absolute;top:calc(12px + env(safe-area-inset-top));inset-inline:12px;display:flex;justify-content:space-between}
+.himg .iconbtn{background:rgba(255,255,255,.94);color:var(--ink)}
+.himg .heart{width:40px;height:40px;border-radius:12px}
+.hname{font-size:21px;font-weight:600;margin:0}
+.stars{color:#f2a40c;font-size:13px;letter-spacing:1px}
+.scorebox{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.sbadge{background:var(--navy);color:#fff;border-radius:9px 9px 9px 3px;padding:4px 8px;font-weight:600;font-size:15px}
+.amen{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px}
+.amen span{display:flex;gap:6px;align-items:center}
+.amen svg{color:var(--good)}
+</style>
+
+<style>
+/* Hotel cards */
+.hc{position:relative;background:#fff;border-radius:18px;margin:0 12px 12px;overflow:hidden;border:1px solid var(--line);cursor:pointer}
+.hc .art{height:150px;position:relative}
+.hc .heart{position:absolute;top:10px;inset-inline-end:10px}
+.ribbon{position:absolute;bottom:10px;inset-inline-start:10px;background:rgba(255,255,255,.94);color:var(--good);font-size:12px;font-weight:600;border-radius:8px;padding:3px 8px}
+.hc .b{padding:12px 14px}
+.hrow{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.hc h3{margin:0;font-size:16px;font-weight:600}
+.score{display:flex;gap:8px;align-items:center;text-align:end;flex:0 0 auto}
+.score span{font-size:13px;font-weight:500;line-height:1.2}
+.score small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.score b{background:var(--navy);color:#fff;border-radius:8px 8px 8px 2px;padding:3px 7px;font-size:13px}
+.hc .loc{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted);margin-top:4px}
+.chips-s{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips-s span{font-size:11px;background:var(--bg);border-radius:6px;padding:2px 8px;color:#4b5a6e}
+</style>
+
+<style>
+/* Sheets */
+.scrim{position:absolute;inset:0;z-index:30;background:rgba(6,18,34,.5);display:flex;align-items:flex-end;animation:fade .2s}
+.scrim.still,.scrim.still .sheet{animation:none}
+@keyframes fade{from{opacity:0}}
+.sheet{background:#fff;width:100%;max-height:90%;border-radius:22px 22px 0 0;display:flex;flex-direction:column;animation:up .3s cubic-bezier(.2,.8,.2,1)}
+.sheet.full{height:100%;max-height:100%;border-radius:0}
+@keyframes up{from{transform:translateY(100%)}}
+.sh-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sheet.full .sh-h{padding-top:calc(14px + env(safe-area-inset-top))}
+.sh-h b{flex:1;font-size:17px;font-weight:600}
+.sh-b{flex:1;overflow-y:auto;padding:6px 16px 16px}
+.sh-f{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:10px;align-items:center}
+.sh-f .cta{margin:0}
+.sh-f .cta.ghost{flex:0 0 auto;width:auto;padding:15px 18px}
+.srch{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:0 12px;margin:10px 0 4px;color:var(--muted)}
+.srch input{flex:1;border:0;padding:12px 0;font:inherit;font-size:16px;outline:0;min-width:0;background:none;color:var(--ink)}
+.lh{font-size:12px;color:var(--muted);padding:12px 0 4px;font-weight:500}
+.aprow{display:flex;gap:12px;align-items:center;width:100%;border:0;background:none;padding:11px 0;border-bottom:1px solid var(--line);text-align:start;cursor:pointer}
+.aprow .ri{width:36px;height:36px;border-radius:10px;background:var(--soft);color:var(--navy2);display:grid;place-items:center;flex:0 0 auto}
+.aprow .tx{flex:1;min-width:0}
+.aprow b{display:block;font-weight:500}
+.aprow small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aprow .cc{font-weight:600;color:var(--navy2);font-size:14px}
+.calsum{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.calsum div{border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+.calsum div.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.calsum small{display:block;font-size:11px;color:var(--muted)}
+.calsum b{font-size:14px;font-weight:600}
+.calw{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;color:var(--muted);padding:6px 16px;border-bottom:1px solid var(--line)}
+.calm h4{margin:16px 0 6px;font-size:15px;font-weight:600}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);row-gap:4px}
+.day{border:0;background:none;height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:15px;font-variant-numeric:tabular-nums;border-radius:10px;padding:0}
+.day small{font-size:10px;color:var(--muted);line-height:1.1}
+.day small.lo{color:var(--good);font-weight:600}
+.day:disabled{color:#c5ccd6;cursor:default}
+.day.in{background:var(--soft);border-radius:0}
+.day.st,.day.en{background:var(--navy);color:#fff}
+.day.st small,.day.en small{color:#cfe0f5}
+.day.today{box-shadow:inset 0 0 0 1px #b7cfec}
+.calnote{font-size:12px;color:var(--muted);flex:1}
+.stp{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line)}
+.stp b{display:block;font-weight:500}
+.stp small{font-size:12px;color:var(--muted)}
+.stp .c{display:flex;align-items:center;gap:14px;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.stp .c button{width:36px;height:36px;border-radius:50%;border:1px solid #b4c3d6;background:#fff;color:var(--navy);display:grid;place-items:center;cursor:pointer;padding:0}
+.stp .c button:disabled{opacity:.3;cursor:default}
+.fh{font-size:15px;font-weight:600;margin:18px 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 14px;font-size:14px;font-weight:500;cursor:pointer;text-align:start}
+.chip small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.chip.on{background:var(--soft);border-color:var(--navy);color:var(--navy)}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tgrid .chip{display:flex;gap:10px;align-items:center}
+.chk{display:flex;gap:12px;align-items:center;width:100%;border:0;background:none;padding:10px 0;cursor:pointer;text-align:start}
+.chk .bx{width:22px;height:22px;border-radius:6px;border:1.5px solid #a9b8cb;display:grid;place-items:center;color:#fff;flex:0 0 auto}
+.chk.on .bx{background:var(--navy);border-color:var(--navy)}
+.chk .tx{flex:1}
+.range{width:100%;accent-color:var(--accent)}
+.rangel{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+</style>
+
+<style>
+/* Lists, alerts, profile, redirect */
+.ptitle{padding:calc(18px + env(safe-area-inset-top)) 16px 6px;margin:0;font-size:24px;font-weight:600}
+.segl{display:flex;gap:4px;margin:10px 16px;background:#e3e8ef;border-radius:12px;padding:4px}
+.segl button{flex:1;border:0;background:none;border-radius:9px;padding:8px;font-size:14px;font-weight:500;color:var(--muted);cursor:pointer}
+.segl button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.alert{background:#fff;border:1px solid var(--line);border-radius:16px;margin:0 12px 10px;padding:14px}
+.alert .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.alert b{font-size:16px;font-weight:600}
+.spark{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:10px}
+.spark svg{flex:1;height:44px;max-width:220px}
+.trend{font-size:12px;font-weight:600;border-radius:6px;padding:1px 6px}
+.trend.down{background:var(--goodbg);color:var(--good)}
+.trend.up{background:#fdecec;color:#b42318}
+.pfh{background:linear-gradient(165deg,var(--navy),var(--navy2));color:#fff;padding:calc(22px + env(safe-area-inset-top)) 18px 22px;display:flex;gap:14px;align-items:center}
+.avatar{width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:22px;font-weight:600}
+.pfh b{display:block;font-size:18px}
+.pfh small{color:#b4c8e1;font-size:12px}
+.pfh .cta{width:auto;padding:9px 16px;font-size:14px;margin-top:8px;box-shadow:none}
+.list{background:#fff;border:1px solid var(--line);border-radius:16px;margin:12px;overflow:hidden}
+.lrow{display:flex;align-items:center;gap:12px;padding:13px 14px;border-top:1px solid var(--line);width:100%;background:none;border-inline:0;border-bottom:0;text-align:start;cursor:pointer;font-size:15px}
+.lrow:first-child{border-top:0}
+.lrow .tx{flex:1}
+.lrow .v{color:var(--muted);font-size:13px}
+.kp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.kp div{background:var(--bg);border-radius:12px;padding:10px}
+.kp small{display:block;font-size:11px;color:var(--muted)}
+.kp b{font-size:17px;font-variant-numeric:tabular-nums}
+.pbar{display:flex;align-items:center;gap:10px;font-size:13px;margin-top:8px}
+.pbar span:first-child{width:92px;flex:0 0 auto}
+.pbar .trk{flex:1;height:8px;border-radius:4px;background:var(--bg);overflow:hidden}
+.pbar .trk i{display:block;height:100%;background:var(--navy2);border-radius:4px}
+.redir{position:absolute;inset:0;z-index:40;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;text-align:center;animation:fade .2s}
+.redir h2{margin:0;font-size:20px;font-weight:600}
+.redir p{margin:0}
+.hop{display:flex;align-items:center;gap:14px}
+.hop .plogo{width:58px;height:58px;font-size:22px;border-radius:16px}
+.dots i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin:0 3px;animation:blink 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+@keyframes blink{50%{opacity:.2}}
+.note{background:var(--bg);border-radius:14px;padding:12px 14px;font-size:13px;color:#405069;max-width:340px}
+.redir .cta{max-width:300px}
+#toast{position:absolute;bottom:84px;left:50%;transform:translate(-50%,10px);z-index:50;background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;width:max-content;max-width:calc(100% - 32px)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+
+<script>
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function pd(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)}
+function addDays(s,n){const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)}
+function diffDays(a,b){return Math.round((pd(b)-pd(a))/864e5)}
+const LOC='ar-u-ca-gregory-nu-latn';
+const dv=s=>`<span class="v sm">${fdate(s,{day:'numeric',month:'long'})}</span><span class="s">${fdate(s,{weekday:'long'})}</span>`;
+function fdate(s,o){return pd(s).toLocaleDateString(LOC,o||{weekday:'short',day:'numeric',month:'short'})}
+function money(n){return Math.round(n).toLocaleString('en-US')}
+function hm(m){m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)}
+function dur(m){const h=Math.floor(m/60),x=m%60;return h+'س'+(x?' '+x+'د':'')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function hash(s){let a=2166136261;for(const ch of String(s))a=Math.imul(a^ch.charCodeAt(0),16777619)>>>0;return a}
+function rng(seed){let a=hash(seed);return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
+function shuffle(arr,r){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function load(k,f){try{const v=JSON.parse(localStorage.getItem('rahhal-'+k));return v==null?f:v}catch(e){return f}}
+function store(k,v){try{localStorage.setItem('rahhal-'+k,JSON.stringify(v))}catch(e){}}
+const TODAY=ymd(new Date());
+
+const plural={
+  pax:n=>n===1?'مسافر واحد':n===2?'مسافران':n<=10?n+' مسافرين':n+' مسافراً',
+  nights:n=>n===1?'ليلة واحدة':n===2?'ليلتان':n<=10?n+' ليالٍ':n+' ليلة',
+  rooms:n=>n===1?'غرفة':n===2?'غرفتان':n+' غرف',
+  guests:n=>n===1?'ضيف':n===2?'ضيفان':n+' ضيوف',
+  stops:n=>n===0?'مباشرة':n===1?'توقف واحد':'توقفان',
+  sites:n=>n<=10?n+' مواقع':n+' موقعاً'
+};
+
+/* ---------- icons ---------- */
+const IC={
+  back:'M9 6l6 6-6 6',fwd:'M15 6l-6 6 6 6',close:'M6 6l12 12M18 6L6 18',
+  swap:'M8 3v18M8 3L4.5 6.5M8 3l3.5 3.5M16 21V3M16 21l-3.5-3.5M16 21l3.5-3.5',
+  plane:'M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z',
+  bed:'M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6M7 12.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z',
+  user:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+  heart:'M12 20s-7-4.4-9.3-8.6C1.2 8.6 3 5 6.5 5c2 0 3.5 1.2 5.5 3 2-1.8 3.5-3 5.5-3C21 5 22.8 8.6 21.3 11.4 19 15.6 12 20 12 20z',
+  bell:'M6 16v-5a6 6 0 1 1 12 0v5l2 2H4zM10 21h4',
+  home:'M3 11l9-7 9 7M5 9.5V20h5v-6h4v6h5V9.5',
+  filter:'M4 6h16M7 12h10M10 18h4',
+  search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5',
+  dot:'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  pin:'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
+  bag:'M6 8h12l-1 12H7zM9 8V6a3 3 0 0 1 6 0v2',
+  edit:'M4 20h4L19 9l-4-4L4 16z',
+  clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  check:'M5 12l5 5L20 7',
+  cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  sunrise:'M3 18h18M6 14a6 6 0 0 1 12 0M12 3v4M4.9 7.9l1.4 1.4M19.1 7.9l-1.4 1.4',
+  sun:'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  sunset:'M3 18h18M6 14a6 6 0 0 1 12 0M12 9V3M9 6l3 3 3-3',
+  moon:'M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z',
+  hist:'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
+  globe:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.5 3.8 5.5 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.5-3.8-9S9.5 5.5 12 3z',
+  coin:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9 9.5c0-1.4 1.3-2.5 3-2.5s3 1 3 2.3c0 2.9-6 1.6-6 4.6 0 1.3 1.3 2.6 3 2.6s3-1.1 3-2.5M12 5.5v1.5M12 17v1.5',
+  info:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
+  minus:'M5 12h14',plus:'M12 5v14M5 12h14',
+  star:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'
+};
+const SOLID={plane:1,star:1};
+function ic(n,s=20,fill){const solid=SOLID[n];return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${solid||fill?'currentColor':'none'}" stroke="${solid?'none':'currentColor'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`}
+
+/* ---------- reference data (fictional carriers, sites and prices) ---------- */
+const APS=[
+ ['RUH','الرياض','السعودية','مطار الملك خالد الدولي',24.96,46.70],
+ ['JED','جدة','السعودية','مطار الملك عبدالعزيز الدولي',21.68,39.16],
+ ['DMM','الدمام','السعودية','مطار الملك فهد الدولي',26.47,49.80],
+ ['MED','المدينة المنورة','السعودية','مطار الأمير محمد بن عبدالعزيز',24.55,39.70],
+ ['AHB','أبها','السعودية','مطار أبها الدولي',18.24,42.66],
+ ['DXB','دبي','الإمارات','مطار دبي الدولي',25.25,55.36],
+ ['AUH','أبوظبي','الإمارات','مطار زايد الدولي',24.43,54.65],
+ ['DOH','الدوحة','قطر','مطار حمد الدولي',25.27,51.61],
+ ['BAH','المنامة','البحرين','مطار البحرين الدولي',26.27,50.63],
+ ['KWI','الكويت','الكويت','مطار الكويت الدولي',29.24,47.97],
+ ['MCT','مسقط','عُمان','مطار مسقط الدولي',23.59,58.28],
+ ['CAI','القاهرة','مصر','مطار القاهرة الدولي',30.12,31.41],
+ ['AMM','عمّان','الأردن','مطار الملكة علياء الدولي',31.72,35.99],
+ ['BEY','بيروت','لبنان','مطار رفيق الحريري الدولي',33.82,35.49],
+ ['IST','إسطنبول','تركيا','مطار إسطنبول',41.26,28.74],
+ ['TBS','تبليسي','جورجيا','مطار تبليسي الدولي',41.67,44.95],
+ ['LHR','لندن','المملكة المتحدة','مطار هيثرو',51.47,-0.45],
+ ['CDG','باريس','فرنسا','مطار شارل ديغول',49.01,2.55],
+ ['KUL','كوالالمبور','ماليزيا','مطار كوالالمبور الدولي',2.74,101.70],
+ ['BKK','بانكوك','تايلاند','مطار سوفارنابومي',13.69,100.75],
+ ['MLE','ماليه','المالديف','مطار فيلانا الدولي',4.19,73.53]
+].map(a=>({c:a[0],city:a[1],country:a[2],name:a[3],lat:a[4],lon:a[5]}));
+const AP=Object.fromEntries(APS.map(a=>[a.c,a]));
+const POPULAR=['RUH','JED','DMM','DXB','CAI','IST','LHR','KUL'];
+const HUBS=['DOH','DXB','AUH','BAH','IST','CAI','AMM','KWI','MCT'];
+const DEALS=['DXB','IST','CAI','TBS','KUL','MLE','LHR','BKK','CDG','BEY','JED','RUH'];
+function km(a,b){const t=Math.PI/180,dl=(b.lat-a.lat)*t,dn=(b.lon-a.lon)*t;const x=Math.sin(dl/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(x))}
+const flyMin=(a,b)=>Math.round(km(AP[a],AP[b])/790*60+30);
+
+const AIRL=[
+ {c:'RH',n:'رحّال للطيران',col:'#0b6e4f',pm:1.05},
+ {c:'NJ',n:'نجد إيرويز',col:'#7a1f3d',pm:.93},
+ {c:'KB',n:'الخليج الأزرق',col:'#1d4ed8',pm:1.08},
+ {c:'SF',n:'صفوة إير',col:'#b45309',pm:.86},
+ {c:'WD',n:'وادي للطيران',col:'#4338ca',pm:.97},
+ {c:'BS',n:'بحر الشرق',col:'#0e7490',pm:1.0},
+ {c:'AX',n:'أطلس إكسبرس',col:'#9f1239',pm:.9}
+];
+const AL=Object.fromEntries(AIRL.map(a=>[a.c,a]));
+const PLANES=['A320neo','A321neo','B737 MAX','B787-9','A330-300','A350-900','B777-300ER'];
+const PROV=[
+ {id:'najma',n:'نجمة السفر',col:'#e11d48',r:4.6},
+ {id:'madar',n:'مدار ترافل',col:'#0891b2',r:4.4},
+ {id:'ofoq',n:'أفق للحجوزات',col:'#7c3aed',r:4.2},
+ {id:'bawaba',n:'بوابة المسافر',col:'#16a34a',r:4.5},
+ {id:'tadhkara',n:'تذكرة بلس',col:'#ea580c',r:4.1},
+ {id:'rehlati',n:'رحلتي دوت كوم',col:'#2563eb',r:4.3}
+];
+const NOTES=['تأكيد فوري','دعم بالعربي 24 ساعة','الدفع بمدى وApple Pay','تقسيط على 4 دفعات','قد تُطبق رسوم على الدفع بالبطاقة'];
+const CABINS={eco:['اقتصادية',1],prem:['اقتصادية مميزة',1.7],biz:['رجال أعمال',3.4],first:['الأولى',5.6]};
+const BUCKETS=[['night','ليلاً','00:00–06:00','moon'],['morning','صباحاً','06:00–12:00','sunrise'],['noon','ظهراً','12:00–18:00','sun'],['evening','مساءً','18:00–24:00','sunset']];
+const bucket=m=>{const h=Math.floor((m%1440)/60);return h<6?'night':h<12?'morning':h<18?'noon':'evening'};
+const abbr=p=>p.abbr||p.n.replace(/^ال/,'').charAt(0);
+
+/* ---------- flight search ---------- */
+function dayF(a,b,date){const r=rng('d|'+a+b+date);const wd=pd(date).getDay();let f=.8+r()*.42;if(wd===4||wd===5)f+=.1;const lead=diffDays(TODAY,date);if(lead<7)f+=.2;else if(lead<14)f+=.08;return f}
+function genLeg(r,from,to,date,al){
+  const d=km(AP[from],AP[to]);
+  let stops=d<1500?(r()<.82?0:1):d<3500?(r()<.5?0:r()<.85?1:2):(r()<.28?0:r()<.8?1:2);
+  const via=[];let g=0;
+  while(via.length<stops&&g++<40){const h=HUBS[Math.floor(r()*HUBS.length)];if(h!==from&&h!==to&&!via.includes(h))via.push(h)}
+  const pts=[from,...via,to];let t=30+Math.floor(r()*92)*15;const start=t;const segs=[];
+  for(let i=0;i<pts.length-1;i++){
+    const m=flyMin(pts[i],pts[i+1])+Math.floor(r()*4)*5;
+    const s={from:pts[i],to:pts[i+1],dep:t,arr:t+m,dur:m,no:al.c+' '+(100+Math.floor(r()*880)),plane:PLANES[Math.floor(r()*PLANES.length)]};
+    t+=m; if(i<pts.length-2){s.lay=50+Math.floor(r()*14)*15;t+=s.lay}
+    segs.push(s);
+  }
+  return {from,to,date,dep:start,arr:t,dur:t-start,stops:via.length,via,segs};
+}
+const FC=new Map();
+function searchFlights(q){
+  const rt=q.trip==='rt';
+  const key=[q.from,q.to,q.date,rt?q.ret:'',q.cabin].join('|');
+  if(FC.has(key))return FC.get(key);
+  const r=rng('f|'+key),d=km(AP[q.from],AP[q.to]);
+  const fo=dayF(q.from,q.to,q.date),fb=rt?dayF(q.to,q.from,q.ret):0;
+  const n=13+Math.floor(r()*6),out=[];
+  for(let i=0;i<n;i++){
+    const al=AIRL[Math.floor(r()*AIRL.length)];
+    const o=genLeg(r,q.from,q.to,q.date,al);
+    const b=rt?genLeg(r,q.to,q.from,q.ret,al):null;
+    const bag=q.cabin!=='eco'||r()<.7;
+    const legP=(L,f)=>(110+d*.15)*f*(1-L.stops*.1)*(.88+r()*.34);
+    let p=legP(o,fo)*al.pm; if(b)p+=legP(b,fb)*al.pm*.92;
+    p*=CABINS[q.cabin][1]; if(!bag)p*=.88;
+    out.push({id:'F'+hash(key+'|'+i).toString(36),kind:'flight',al:al.c,out:o,back:b,bag,price:Math.max(95,Math.round(p/5)*5)});
+  }
+  FC.set(key,out);return out;
+}
+const minPrice=q=>Math.min(...searchFlights(q).map(f=>f.price));
+const calPrice=(a,b,date)=>minPrice({from:a,to:b,date,trip:'ow',cabin:'eco'});
+const fdur=f=>f.out.dur+(f.back?f.back.dur:0);
+const fstops=f=>Math.min(2,Math.max(f.out.stops,f.back?f.back.stops:0));
+const paxN=q=>q.adults+q.children+q.infants;
+const paxMult=q=>q.adults+q.children*.75+q.infants*.1;
+function flightOffers(f){
+  const r=rng('o|'+f.id),k=3+Math.floor(r()*3);
+  const list=shuffle(PROV,r).slice(0,k).map((p,i)=>({p,price:i===0?f.price:Math.round(f.price*(1.01+r()*.09)/5)*5,note:NOTES[Math.floor(r()*NOTES.length)]}));
+  const al=AL[f.al];
+  list.push({p:{id:'air-'+al.c,n:'الموقع الرسمي · '+al.n,col:al.col,r:4.7,abbr:al.c},price:Math.round(f.price*(1.04+r()*.08)/5)*5,note:'حجز مباشر مع شركة الطيران'});
+  return list.sort((a,b)=>a.price-b.price);
+}
+
+/* ---------- hotel search ---------- */
+const HC={DXB:1.35,JED:1,RUH:1.05,MED:1.1,DMM:.9,AHB:.7,DOH:1.2,MCT:.95,IST:.9,CAI:.6,AMM:.75,BEY:.8,TBS:.55,LHR:1.9,CDG:1.8,KUL:.55,BKK:.5,MLE:2.4};
+const HCITIES=Object.keys(HC);
+const HN1=['فندق','منتجع','أجنحة','نُزل','دار','قصر'];
+const HN2=['الريم','النخلة','المرسى','اللؤلؤة','السحاب','الواحة','الفيروز','القمرية','الشراع','الياقوت','الغيمة','المرجان','السوسن','الأفق','الكرز','النجمة'];
+const AREAS=['وسط المدينة','الواجهة البحرية','الحي التجاري','قرب المطار','المنطقة التاريخية','حي الحدائق'];
+const AMEN=['واي فاي مجاني','مسبح','موقف سيارات','مركز لياقة','سبا','مطعم','نقل من المطار','مطبخ صغير','إطلالة على المدينة','غرف عائلية'];
+const ROOMS=['غرفة قياسية','غرفة ديلوكس مزدوجة','غرفة بسريرين','جناح جونيور','غرفة عائلية','جناح بإطلالة'];
+const HCACHE=new Map();
+function hotelsFor(city){
+  if(HCACHE.has(city))return HCACHE.get(city);
+  const r=rng('h|'+city),names=shuffle(HN2,r);
+  const list=names.map((nm,i)=>{
+    const stars=2+Math.floor(r()*4);
+    return {id:'H'+city+i,kind:'hotel',city,name:HN1[Math.floor(r()*HN1.length)]+' '+nm,stars,
+      score:Math.min(9.7,+(6.5+stars*.45+r()*1.4).toFixed(1)),reviews:120+Math.floor(r()*4800),
+      area:AREAS[Math.floor(r()*AREAS.length)],dist:+(.3+r()*9).toFixed(1),
+      amen:shuffle(AMEN,r).slice(0,4+Math.floor(r()*3)),base:(110+stars*stars*38)*HC[city]*(.85+r()*.4),
+      cancel:r()<.6,breakfast:r()<.45};
+  });
+  HCACHE.set(city,list);return list;
+}
+function searchHotels(q){
+  const nights=diffDays(q.in,q.out),f=dayF(q.city,'H',q.in);
+  return hotelsFor(q.city).map(h=>({...h,night:Math.round(h.base*f*q.rooms/5)*5,nights,q:{...q}}));
+}
+function hotelOffers(h){
+  const r=rng('ho|'+h.id+h.q.in+h.q.rooms),k=3+Math.floor(r()*3);
+  return shuffle(PROV,r).slice(0,k).map((p,i)=>({p,price:i===0?h.night:Math.round(h.night*(1.01+r()*.12)/5)*5,room:ROOMS[Math.floor(r()*ROOMS.length)],cancel:h.cancel&&r()<.8,bf:h.breakfast||r()<.2})).sort((a,b)=>a.price-b.price);
+}
+const scoreLabel=s=>s>=9?'استثنائي':s>=8.5?'ممتاز':s>=8?'رائع جداً':s>=7?'جيد جداً':'جيد';
+
+/* ---------- generated scenery (no remote images) ---------- */
+const PAL=[['#ffb47a','#c2577f','#3a2b5c'],['#8fd3f4','#3a7bd5','#1e3a5f'],['#ffd89b','#e07a5f','#3d405b'],['#a8e6cf','#3b8686','#1f4e5f'],['#f9c5d1','#9b5de5','#2d1e4f'],['#fde2a7','#f4845f','#5a3e36']];
+const ARTC=new Map();
+function art(seed,water){
+  const k=seed+'|'+!!water; if(ARTC.has(k))return ARTC.get(k);
+  const r=rng('a|'+seed),p=PAL[Math.floor(r()*PAL.length)],id='g'+hash(k).toString(36);
+  let s=`<svg viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p[0]}"/><stop offset="1" stop-color="${p[1]}"/></linearGradient></defs><rect width="400" height="220" fill="url(#${id})"/><circle cx="${(60+r()*280)|0}" cy="${(48+r()*40)|0}" r="${(18+r()*16)|0}" fill="#fff" opacity=".5"/>`;
+  let x=-10;while(x<410){const w=24+r()*40,h=40+r()*70;s+=`<rect x="${x|0}" y="${(196-h)|0}" width="${w|0}" height="${h|0}" fill="${p[2]}" opacity=".32"/>`;x+=w+4}
+  x=-6;while(x<410){const w=30+r()*48,h=50+r()*105,top=220-h;
+    s+=`<rect x="${x|0}" y="${top|0}" width="${w|0}" height="${h|0}" fill="${p[2]}" opacity=".88"/>`;
+    for(let wy=top+10;wy<205;wy+=15)for(let wx=x+6;wx<x+w-8;wx+=12)if(r()<.3)s+=`<rect x="${wx|0}" y="${wy|0}" width="5" height="6" fill="#ffe7a1" opacity=".8"/>`;
+    x+=w+7}
+  if(water)s+=`<rect y="200" width="400" height="20" fill="${p[1]}" opacity=".75"/><path d="M0 206h400M0 213h400" stroke="#fff" stroke-opacity=".3" stroke-dasharray="14 10"/>`;
+  s+='</svg>';ARTC.set(k,s);return s;
+}
+const WATERY=new Set(['DXB','JED','DOH','MCT','MLE','BEY','IST','AUH','BAH','KWI','DMM']);
+
+/* ---------- state ---------- */
+const S={
+  tab:'home',stack:[],mode:'flights',
+  fq:{trip:'rt',from:'RUH',to:'DXB',date:addDays(TODAY,10),ret:addDays(TODAY,15),adults:1,children:0,infants:0,cabin:'eco'},
+  hq:{city:'DXB',in:addDays(TODAY,10),out:addDays(TODAY,13),rooms:1,adults:2,children:0},
+  fr:null,fsort:'best',ff:{stops:[],times:[],airlines:[],maxPrice:0,bag:false},
+  hr:null,hsort:'rec',hf:{stars:[],minScore:0,maxPrice:0,cancel:false,breakfast:false},
+  sel:null,sheet:null,redir:null,savedTab:'flights',scroll:{},
+  saved:load('saved',[]),alerts:load('alerts',[]),recent:load('recent',[]),clicks:load('clicks',[])
+};
+const isSaved=id=>S.saved.some(x=>x.id===id);
+
+/* ---------- views: home ---------- */
+const heroDeco=`<svg class="deco" viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden="true"><circle cx="40" cy="30" r="120" fill="rgba(255,255,255,.04)"/><path d="M-20 230 C 110 60, 270 40, 430 150" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="1.6" stroke-dasharray="5 8"/><circle cx="300" cy="78" r="4" fill="#ff6a2b"/></svg>`;
+function homeV(){
+  const f=S.mode==='flights';
+  return `<section class="hero">${heroDeco}
+    <div class="brandrow"><div class="logo">رحّال<i>.</i></div><button class="iconbtn" data-tab="alerts" aria-label="تنبيهات الأسعار">${ic('bell')}</button></div>
+    <h1>${f?'وين ودّك تسافر؟':'دوّر على فندقك بأرخص سعر'}</h1>
+    <div class="seg" role="tablist"><button role="tab" aria-selected="${f}" class="${f?'on':''}" data-mode="flights">${ic('plane',17)} طيران</button><button role="tab" aria-selected="${!f}" class="${!f?'on':''}" data-mode="hotels">${ic('bed',18)} فنادق</button></div>
+  </section>
+  <div class="scard">${f?flightFormV():hotelFormV()}</div>
+  ${f?dealsV():hotelDealsV()}
+  ${recentV()}
+  <div class="sec"><h2>ليش رحّال؟</h2></div>
+  <div class="why"><div><b>مقارنة شاملة</b>أسعار عدة مواقع في شاشة واحدة</div><div><b>بدون رسوم</b>تدفع سعر الموقع نفسه</div><div><b>تنبيه السعر</b>نبلغك إذا نزل السعر</div></div>
+  <p class="demo">نسخة تجريبية: شركات الطيران والفنادق ومواقع الحجز والأسعار كلها وهمية.</p>`;
+}
+function flightFormV(){
+  const q=S.fq,A=AP[q.from],B=AP[q.to];
+  return `<div class="triptype"><button class="pill ${q.trip==='rt'?'on':''}" data-trip="rt">ذهاب وعودة</button><button class="pill ${q.trip==='ow'?'on':''}" data-trip="ow">ذهاب فقط</button></div>
+  <div class="od box">
+    <button class="fld" data-sheet="ap" data-v="from"><span class="ico">${ic('dot')}</span><span class="tx"><span class="k">من</span><span class="v">${A.city} <em>${A.c}</em></span><span class="s">${A.name}</span></span></button>
+    <button class="fld" data-sheet="ap" data-v="to"><span class="ico">${ic('pin')}</span><span class="tx"><span class="k">إلى</span><span class="v">${B.city} <em>${B.c}</em></span><span class="s">${B.name}</span></span></button>
+    <button class="swap" data-act="swap" aria-label="تبديل المغادرة والوصول">${ic('swap')}</button>
+  </div>
+  <div class="grid2">
+    <button class="fld box" data-sheet="cal"><span class="ico">${ic('cal',18)}</span><span class="tx"><span class="k">الذهاب</span>${dv(q.date)}</span></button>
+    ${q.trip==='rt'
+      ?`<button class="fld box" data-sheet="cal"><span class="ico">${ic('cal',18)}</span><span class="tx"><span class="k">العودة</span>${dv(q.ret)}</span></button>`
+      :`<button class="fld box addret" data-act="addret"><span class="ico">${ic('plus',18)}</span><span class="tx"><span class="k">العودة</span><span class="v sm">أضف عودة</span><span class="s">اختياري</span></span></button>`}
+  </div>
+  <button class="fld box mt" data-sheet="pax"><span class="ico">${ic('user',18)}</span><span class="tx"><span class="k">المسافرون والدرجة</span><span class="v sm">${plural.pax(paxN(q))} · ${CABINS[q.cabin][0]}</span></span></button>
+  <button class="cta" data-act="fsearch">ابحث عن رحلات</button>`;
+}
+function hotelFormV(){
+  const q=S.hq,A=AP[q.city];
+  return `<button class="fld box" data-sheet="city"><span class="ico">${ic('pin')}</span><span class="tx"><span class="k">الوجهة</span><span class="v">${A.city}</span><span class="s">${A.country}</span></span></button>
+  <div class="grid2">
+    <button class="fld box" data-sheet="hcal"><span class="ico">${ic('cal',18)}</span><span class="tx"><span class="k">الوصول</span>${dv(q.in)}</span></button>
+    <button class="fld box" data-sheet="hcal"><span class="ico">${ic('cal',18)}</span><span class="tx"><span class="k">المغادرة · ${plural.nights(diffDays(q.in,q.out))}</span>${dv(q.out)}</span></button>
+  </div>
+  <button class="fld box mt" data-sheet="guests"><span class="ico">${ic('user',18)}</span><span class="tx"><span class="k">الغرف والضيوف</span><span class="v sm">${plural.rooms(q.rooms)} · ${plural.guests(q.adults+q.children)}</span></span></button>
+  <button class="cta" data-act="hsearch">ابحث عن فنادق</button>`;
+}
+function dealsV(){
+  const from=S.fq.from,d1=addDays(TODAY,14),d2=addDays(TODAY,21);
+  const cards=DEALS.filter(c=>c!==from).slice(0,8).map(c=>{
+    const p=minPrice({from,to:c,date:d1,ret:d2,trip:'rt',cabin:'eco'});
+    return `<button class="deal" data-deal="${c}"><div class="art">${art('dest'+c,WATERY.has(c))}</div><div class="b"><b>${AP[c].city}</b><div class="p">ذهاب وعودة من <strong>${money(p)}</strong> ر.س</div><div class="xs muted">${fdate(d1,{day:'numeric',month:'short'})} – ${fdate(d2,{day:'numeric',month:'short'})}</div></div></button>`;
+  }).join('');
+  return `<div class="sec"><h2>عروض من ${AP[from].city}</h2><p>أرخص أسعار ذهاب وعودة لأسبوع بعد أسبوعين</p></div><div class="hscroll">${cards}</div>`;
+}
+function hotelDealsV(){
+  const d1=addDays(TODAY,14),d2=addDays(TODAY,16);
+  const cards=['DXB','IST','MLE','CAI','LHR','KUL','TBS','JED'].map(c=>{
+    const p=Math.min(...searchHotels({city:c,in:d1,out:d2,rooms:1,adults:2,children:0}).map(h=>h.night));
+    return `<button class="deal" data-hdeal="${c}"><div class="art">${art('city'+c,WATERY.has(c))}</div><div class="b"><b>${AP[c].city}</b><div class="p">الليلة من <strong>${money(p)}</strong> ر.س</div><div class="xs muted">${AP[c].country}</div></div></button>`;
+  }).join('');
+  return `<div class="sec"><h2>وجهات رائجة</h2><p>أقل سعر لليلة بعد أسبوعين</p></div><div class="hscroll">${cards}</div>`;
+}
+function recentV(){
+  const list=S.recent.filter(x=>x.mode===(S.mode==='flights'?'f':'h')).slice(0,4);
+  if(!list.length)return '';
+  return `<div class="sec"><h2>عمليات البحث الأخيرة</h2></div><div class="recent">${list.map((x,i)=>{
+    const q=x.q;
+    const t=x.mode==='f'?`${AP[q.from].city} ← ${AP[q.to].city}`:`فنادق ${AP[q.city].city}`;
+    const s=x.mode==='f'?`${fdate(q.date)}${q.trip==='rt'?' – '+fdate(q.ret):''} · ${plural.pax(paxN(q))}`:`${fdate(q.in)} – ${fdate(q.out)} · ${plural.guests(q.adults+q.children)}`;
+    return `<button class="rrow" data-recent="${S.recent.indexOf(x)}"><span class="ri">${ic('hist',18)}</span><span class="tx"><b>${t}</b><span class="xs muted">${s}</span></span>${ic('fwd',18)}</button>`;
+  }).join('')}</div>`;
+}
+
+/* ---------- views: flight results ---------- */
+function rankF(list){
+  if(!list.length)return {};
+  const mp=Math.min(...list.map(f=>f.price)),md=Math.min(...list.map(fdur));
+  const sc=f=>f.price/mp+.6*fdur(f)/md+(f.bag?0:.08);
+  const by=fn=>list.reduce((a,b)=>fn(b)<fn(a)?b:a);
+  return {cheap:by(f=>f.price),fast:by(fdur),best:by(sc),sc};
+}
+function applyFF(list,ff){
+  return list.filter(f=>(!ff.stops.length||ff.stops.includes(fstops(f)))&&(!ff.times.length||ff.times.includes(bucket(f.out.dep)))&&(!ff.airlines.length||ff.airlines.includes(f.al))&&(!ff.maxPrice||f.price<=ff.maxPrice)&&(!ff.bag||f.bag));
+}
+const ffCount=ff=>ff.stops.length+ff.times.length+ff.airlines.length+(ff.maxPrice?1:0)+(ff.bag?1:0);
+function legV(L){
+  const al=AL[L.al||'RH'],plus=Math.floor(L.arr/1440);
+  const dots=L.via.map((_,i)=>`<i style="right:${((i+1)/(L.via.length+1)*100).toFixed(0)}%"></i>`).join('');
+  return `<div class="legrow"><span class="alogo" style="background:${al.col}">${al.c}</span>
+    <div class="lg"><div><div class="tm">${hm(L.dep)}</div><div class="code">${L.from}</div></div>
+    <div class="mid"><div>${dur(L.dur)}</div><div class="track">${dots}</div><div class="${L.stops?'stoptxt':'direct'}">${L.stops?plural.stops(L.stops)+' · '+L.via.join('، '):'مباشرة'}</div></div>
+    <div class="end"><div class="tm">${hm(L.arr)}${plus?`<sup>+${plus}</sup>`:''}</div><div class="code">${L.to}</div></div></div></div>`;
+}
+function fcV(f,rk){
+  const tags=[];
+  if(rk){if(rk.best===f)tags.push('<span class="tag best">الأفضل</span>');if(rk.cheap===f)tags.push('<span class="tag cheap">الأرخص</span>');if(rk.fast===f)tags.push('<span class="tag fast">الأسرع</span>')}
+  const al=AL[f.al],sv=isSaved(f.id);
+  return `<article class="fc" data-fopen="${f.id}">
+    <div class="tags">${tags.join('')}</div>
+    <button class="heart ${sv?'on':''}" data-save="${f.id}" aria-label="${sv?'إزالة من المحفوظات':'حفظ الرحلة'}">${ic('heart',18,sv)}</button>
+    ${legV({...f.out,al:f.al})}${f.back?legV({...f.back,al:f.al}):''}
+    <div class="fc-foot"><div class="xs muted">${al.n}${f.bag?` · ${ic('bag',13)} حقيبة 23 كجم`:' · بدون حقيبة مشحونة'}</div>
+    <div class="end"><div class="pr">${money(f.price)} <small>ر.س</small></div><div class="xs muted">للشخص · ${plural.sites(flightOffers(f).length)}</div></div></div>
+  </article>`;
+}
+function alertKey(q){return [q.from,q.to,q.date,q.trip==='rt'?q.ret:'',q.cabin].join('|')}
+function fresV(){
+  const R=S.fr,q=R.q,A=AP[q.from],B=AP[q.to];
+  let strip='';
+  const days=[-3,-2,-1,0,1,2,3].map(o=>addDays(q.date,o)).filter(d=>d>=TODAY);
+  const prices=days.map(d=>minPrice({...q,date:d,ret:q.trip==='rt'?addDays(q.ret,diffDays(q.date,d)):q.ret}));
+  const lo=Math.min(...prices);
+  strip=`<div class="datestrip">${days.map((d,i)=>`<button class="ds ${d===q.date?'on':''} ${prices[i]===lo?'lo':''}" data-date="${d}"><small>${fdate(d)}</small><b>${money(prices[i])}</b></button>`).join('')}</div>`;
+  const head=`<header class="bar"><button class="iconbtn" data-act="back" aria-label="رجوع">${ic('back')}</button>
+    <div class="t"><b>${A.city} ← ${B.city}</b><small>${fdate(q.date)}${q.trip==='rt'?' – '+fdate(q.ret):''} · ${plural.pax(paxN(q))} · ${CABINS[q.cabin][0]}</small></div>
+    <button class="iconbtn" data-act="back" aria-label="تعديل البحث">${ic('edit',18)}</button></header>${strip}`;
+  if(R.loading)return head+`<div class="progress"><i></i></div><div class="loading-t"><span class="spin"></span>نقارن الأسعار من ${PROV.length} مواقع حجز وشركات الطيران…</div>`+'<div class="skel"></div>'.repeat(5);
+  const list=applyFF(R.list,S.ff),rk=rankF(list);
+  const sorted=[...list].sort(S.fsort==='cheap'?(a,b)=>a.price-b.price:S.fsort==='fast'?(a,b)=>fdur(a)-fdur(b):(a,b)=>rk.sc(a)-rk.sc(b));
+  const ak=alertKey(q),on=S.alerts.some(a=>a.key===ak),fc=ffCount(S.ff),direct=S.ff.stops.length===1&&S.ff.stops[0]===0;
+  const sorts=[['best','الأفضل'],['cheap','الأرخص'],['fast','الأسرع']].map(([k,t])=>{const f=rk[k];return `<button class="sort ${S.fsort===k?'on':''}" data-fsort="${k}"><small>${t}</small><b>${f?money(f.price)+' ر.س':'—'}</b><small>${f?dur(fdur(f)):''}</small></button>`}).join('');
+  return head+`<div class="sorts">${sorts}</div>
+    <div class="tools"><button class="tool ${fc?'on':''}" data-sheet="ff">${ic('filter',16)} الفلاتر ${fc?`<span class="n">${fc}</span>`:''}</button>
+    <button class="tool ${direct?'on':''}" data-act="direct">مباشرة فقط</button>
+    <button class="tool ${S.ff.bag?'on':''}" data-act="bagonly">${ic('bag',15)} مع حقيبة</button>
+    <button class="tool ${on?'on':''}" data-act="alert">${ic('bell',15)} ${on?'التنبيه مفعّل':'نبّهني إذا نزل السعر'}</button></div>
+    <div class="count">${list.length} من ${R.list.length} رحلة · السعر للشخص البالغ شامل الضرائب</div>
+    ${sorted.length?sorted.map(f=>fcV(f,rk)).join(''):`<div class="empty"><span class="ei">${ic('filter',28)}</span><b>ما فيه رحلات تطابق الفلاتر</b><span>جرّب تخفف الفلاتر عشان تشوف خيارات أكثر.</span><button class="cta" data-act="ffclear">مسح الفلاتر</button></div>`}
+    <p class="disc">رحّال يقارن الأسعار ولا يبيع التذاكر. تحجز وتدفع على موقع الشريك، وقد نحصل على عمولة منه بدون أي تكلفة عليك.</p>`;
+}
+
+/* ---------- views: flight detail ---------- */
+function legDetailV(L,title,alc){
+  const al=AL[alc];
+  let h=`<div class="dcard"><h3>${title} · ${fdate(L.date)}<small>${dur(L.dur)} · ${plural.stops(L.stops)}</small></h3>`;
+  L.segs.forEach((s,i)=>{
+    const a=AP[s.from],b=AP[s.to],p1=Math.floor(s.dep/1440),p2=Math.floor(s.arr/1440);
+    h+=`<div class="tl"><div class="tl-p"><span class="tm">${hm(s.dep)}${p1?`<sup>+${p1}</sup>`:''}</span><span class="ap">${a.city} (${a.c})<small>${a.name}</small></span></div>
+      <div class="tl-m"><span class="alogo" style="background:${al.col}">${al.c}</span>${al.n} · ${s.no} · ${s.plane} · ${dur(s.dur)}</div>
+      <div class="tl-p"><span class="tm">${hm(s.arr)}${p2?`<sup>+${p2}</sup>`:''}</span><span class="ap">${b.city} (${b.c})<small>${b.name}</small></span></div></div>`;
+    if(s.lay)h+=`<div class="lay">${ic('clock',16)} توقف ${dur(s.lay)} في ${b.city}${s.lay>=180?' · توقف طويل':''}</div>`;
+  });
+  return h+'</div>';
+}
+function fdetV(){
+  const f=S.sel,q=f.q,A=AP[q.from],B=AP[q.to],offs=flightOffers(f),sv=isSaved(f.id),best=offs[0],m=paxMult(q);
+  return `<header class="bar"><button class="iconbtn" data-act="back" aria-label="رجوع">${ic('back')}</button><div class="t"><b>${A.city} ← ${B.city}</b><small>${q.trip==='rt'?'ذهاب وعودة':'ذهاب فقط'} · ${plural.pax(paxN(q))} · ${CABINS[q.cabin][0]}</small></div>
+    <button class="iconbtn ${sv?'on':''}" data-save="${f.id}" aria-label="حفظ">${ic('heart',18,sv)}</button></header>
+    ${legDetailV(f.out,'الذهاب',f.al)}${f.back?legDetailV(f.back,'العودة',f.al):''}
+    <div class="dcard"><h3>الأمتعة</h3>
+      <div class="bagrow"><span class="ok">${ic('check',18)}</span>حقيبة يد 7 كجم</div>
+      <div class="bagrow"><span class="${f.bag?'ok':'no'}">${ic(f.bag?'check':'close',18)}</span>${f.bag?'حقيبة مشحونة 23 كجم مشمولة':'الحقيبة المشحونة غير مشمولة'}</div></div>
+    <div class="dcard"><h3>قارن مواقع الحجز<small>${plural.sites(offs.length)}</small></h3>
+      ${offs.map((o,i)=>`<div class="offer"><span class="plogo" style="background:${o.p.col}">${abbr(o.p)}</span>
+        <div class="info"><b>${esc(o.p.n)}</b><span>${ic('star',11)} ${o.p.r} · ${o.note}</span></div>
+        <div class="pp">${i===0?'<span class="best-l">أفضل سعر</span>':''}<b>${money(o.price)} ر.س</b><button class="bookbtn ${i?'alt':''}" data-book="${i}">احجز</button></div></div>`).join('')}
+      ${paxN(q)>1?`<p class="xs muted" style="margin:10px 0 0">الإجمالي التقريبي لـ ${plural.pax(paxN(q))}: ${money(best.price*m)} ر.س</p>`:''}
+    </div>
+    <p class="disc">الأسعار للشخص البالغ وتشمل الضرائب. السعر النهائي يحدده موقع الحجز.</p>
+    <div class="stickybar"><div><div class="xs muted">أفضل سعر لدى ${esc(best.p.n)}</div><div class="pr">${money(best.price)} <small>ر.س</small></div></div><button class="cta" data-book="0">احجز الآن</button></div>`;
+}
+
+/* ---------- views: hotels ---------- */
+function hcV(h){
+  const sv=isSaved(h.id),offs=hotelOffers(h);
+  return `<article class="hc" data-hopen="${h.id}"><div class="art">${art(h.id)}<button class="heart ${sv?'on':''}" data-save="${h.id}" aria-label="${sv?'إزالة من المحفوظات':'حفظ الفندق'}">${ic('heart',18,sv)}</button>${h.cancel?'<span class="ribbon">إلغاء مجاني</span>':''}</div>
+    <div class="b"><div class="hrow"><div><h3>${esc(h.name)}</h3><div class="stars">${'★'.repeat(h.stars)}</div></div>
+      <div class="score"><span>${scoreLabel(h.score)}<small>${money(h.reviews)} تقييم</small></span><b>${h.score}</b></div></div>
+      <div class="loc">${ic('pin',13)} ${h.area} · ${h.dist} كم من المركز</div>
+      <div class="chips-s">${h.amen.slice(0,3).map(a=>`<span>${a}</span>`).join('')}${h.breakfast?'<span>الإفطار مشمول</span>':''}</div>
+      <div class="fc-foot"><div class="xs muted">${plural.sites(offs.length)}</div><div class="end"><div class="pr">${money(h.night)} <small>ر.س / ليلة</small></div><div class="xs muted">${money(h.night*h.nights)} ر.س لـ ${plural.nights(h.nights)}</div></div></div>
+    </div></article>`;
+}
+function applyHF(list,hf){return list.filter(h=>(!hf.stars.length||hf.stars.includes(h.stars))&&h.score>=hf.minScore&&(!hf.maxPrice||h.night<=hf.maxPrice)&&(!hf.cancel||h.cancel)&&(!hf.breakfast||h.breakfast))}
+const hfCount=hf=>hf.stars.length+(hf.minScore?1:0)+(hf.maxPrice?1:0)+(hf.cancel?1:0)+(hf.breakfast?1:0);
+function hresV(){
+  const R=S.hr,q=R.q;
+  const head=`<header class="bar"><button class="iconbtn" data-act="back" aria-label="رجوع">${ic('back')}</button>
+    <div class="t"><b>فنادق ${AP[q.city].city}</b><small>${fdate(q.in)} – ${fdate(q.out)} · ${plural.nights(diffDays(q.in,q.out))} · ${plural.rooms(q.rooms)} · ${plural.guests(q.adults+q.children)}</small></div>
+    <button class="iconbtn" data-act="back" aria-label="تعديل البحث">${ic('edit',18)}</button></header>`;
+  if(R.loading)return head+`<div class="progress"><i></i></div><div class="loading-t"><span class="spin"></span>نقارن أسعار الغرف من ${PROV.length} مواقع حجز…</div>`+'<div class="skel" style="height:280px"></div>'.repeat(3);
+  const list=applyHF(R.list,S.hf);
+  const rec=h=>h.score*1.2-h.night/Math.max(...R.list.map(x=>x.night))*4+(h.cancel?.4:0);
+  const sorted=[...list].sort(S.hsort==='cheap'?(a,b)=>a.night-b.night:S.hsort==='score'?(a,b)=>b.score-a.score:(a,b)=>rec(b)-rec(a));
+  const fc=hfCount(S.hf);
+  return head+`<div class="tools" style="padding-top:12px">
+    <button class="tool ${fc?'on':''}" data-sheet="hf">${ic('filter',16)} الفلاتر ${fc?`<span class="n">${fc}</span>`:''}</button>
+    ${[['rec','موصى به'],['cheap','الأرخص'],['score','الأعلى تقييماً']].map(([k,t])=>`<button class="tool ${S.hsort===k?'on':''}" data-hsort="${k}">${t}</button>`).join('')}
+    <button class="tool ${S.hf.cancel?'on':''}" data-act="hcancel">إلغاء مجاني</button></div>
+    <div class="count">${list.length} فندق · السعر لكل ليلة شامل الضرائب</div>
+    ${sorted.length?sorted.map(hcV).join(''):`<div class="empty"><span class="ei">${ic('filter',28)}</span><b>ما فيه فنادق تطابق الفلاتر</b><button class="cta" data-act="hfclear">مسح الفلاتر</button></div>`}
+    <p class="disc">رحّال يقارن الأسعار ولا يبيع الغرف. تحجز وتدفع على موقع الشريك، وقد نحصل على عمولة منه بدون أي تكلفة عليك.</p>`;
+}
+function hdetV(){
+  const h=S.sel,offs=hotelOffers(h),sv=isSaved(h.id),best=offs[0];
+  return `<div class="himg">${art(h.id)}<div class="over"><button class="iconbtn" data-act="back" aria-label="رجوع">${ic('back')}</button><button class="heart ${sv?'on':''}" data-save="${h.id}" aria-label="حفظ">${ic('heart',18,sv)}</button></div></div>
+    <div class="dcard"><div class="stars">${'★'.repeat(h.stars)}</div><h2 class="hname">${esc(h.name)}</h2>
+      <div class="loc muted sm">${ic('pin',14)} ${h.area}، ${AP[h.city].city} · ${h.dist} كم من المركز</div>
+      <div class="scorebox"><span class="sbadge">${h.score}</span><div><b>${scoreLabel(h.score)}</b><div class="xs muted">${money(h.reviews)} تقييم من النزلاء</div></div></div></div>
+    <div class="dcard"><h3>إقامتك</h3><div class="sm">${fdate(h.q.in,{weekday:'long',day:'numeric',month:'long'})} ← ${fdate(h.q.out,{weekday:'long',day:'numeric',month:'long'})}</div>
+      <div class="xs muted">${plural.nights(h.nights)} · ${plural.rooms(h.q.rooms)} · ${plural.guests(h.q.adults+h.q.children)}</div></div>
+    <div class="dcard"><h3>المرافق</h3><div class="amen">${h.amen.map(a=>`<span>${ic('check',16)}${a}</span>`).join('')}</div></div>
+    <div class="dcard"><h3>قارن الأسعار<small>${plural.sites(offs.length)}</small></h3>
+      ${offs.map((o,i)=>`<div class="offer"><span class="plogo" style="background:${o.p.col}">${abbr(o.p)}</span>
+        <div class="info"><b>${esc(o.p.n)}</b><span>${o.room}</span><div>${o.cancel?'<span class="okchip">إلغاء مجاني</span>':''}${o.bf?'<span class="okchip">الإفطار مشمول</span>':''}</div></div>
+        <div class="pp">${i===0?'<span class="best-l">أفضل سعر</span>':''}<b>${money(o.price)} ر.س</b><span class="xs muted">${money(o.price*h.nights)} للإقامة</span><br><button class="bookbtn ${i?'alt':''}" data-book="${i}">احجز</button></div></div>`).join('')}
+    </div>
+    <div class="stickybar"><div><div class="xs muted">لليلة لدى ${esc(best.p.n)}</div><div class="pr">${money(best.price)} <small>ر.س</small></div></div><button class="cta" data-book="0">احجز الآن</button></div>`;
+}
+
+/* ---------- views: saved, alerts, profile ---------- */
+function savedV(){
+  const f=S.savedTab==='flights',list=S.saved.filter(x=>x.kind===(f?'flight':'hotel'));
+  return `<h1 class="ptitle">المحفوظات</h1>
+    <div class="segl"><button class="${f?'on':''}" data-savedtab="flights">رحلات (${S.saved.filter(x=>x.kind==='flight').length})</button><button class="${!f?'on':''}" data-savedtab="hotels">فنادق (${S.saved.filter(x=>x.kind==='hotel').length})</button></div>
+    ${list.length?list.map(x=>f?`<div class="xs muted" style="padding:4px 18px">${AP[x.q.from].city} ← ${AP[x.q.to].city} · ${fdate(x.q.date)}${x.back?' – '+fdate(x.q.ret):''}</div>`+fcV(x):hcV(x)).join('')
+      :`<div class="empty"><span class="ei">${ic('heart',28)}</span><b>ما حفظت شيء للحين</b><span>اضغط على القلب في أي ${f?'رحلة':'فندق'} عشان ترجع له بسرعة.</span><button class="cta" data-tab="home">ابدأ البحث</button></div>`}`;
+}
+function sparkV(a){
+  const r=rng('sp|'+a.key),pts=[];let v=a.price;
+  for(let i=0;i<12;i++){pts.push(v);v=v*(1+(r()-.55)*.07)}
+  const lo=Math.min(...pts),hi=Math.max(...pts),W=200,H=40;
+  const xy=pts.map((p,i)=>[i/(pts.length-1)*W,H-4-(p-lo)/(hi-lo||1)*(H-8)]);
+  const line=xy.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ');
+  const cur=pts[pts.length-1],down=cur<=a.price,col=down?'#0c9a68':'#b42318';
+  return {cur,down,svg:`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,${H} ${line} ${W},${H}" fill="${col}" opacity=".1"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/><circle cx="${xy[11][0]}" cy="${xy[11][1].toFixed(1)}" r="3.5" fill="${col}"/></svg>`};
+}
+function alertsV(){
+  return `<h1 class="ptitle">تنبيهات الأسعار</h1><p class="sm muted" style="padding:0 16px 10px;margin:0">نراقب السعر ونبلغك إذا نزل.</p>
+    ${S.alerts.length?S.alerts.map((a,i)=>{const q=a.q,sp=sparkV(a),pct=Math.round((sp.cur-a.price)/a.price*100);
+      return `<div class="alert"><div class="top"><div><b>${AP[q.from].city} ← ${AP[q.to].city}</b><div class="xs muted">${fdate(q.date)}${q.trip==='rt'?' – '+fdate(q.ret):''} · ${CABINS[q.cabin][0]}</div></div>
+        <button class="iconbtn light" data-delalert="${i}" aria-label="حذف التنبيه">${ic('close',16)}</button></div>
+        <div class="spark">${sp.svg}<div class="end"><div class="pr">${money(sp.cur)} <small>ر.س</small></div><span class="trend ${sp.down?'down':'up'}">${pct>0?'+':''}${pct}%</span> <span class="xs muted">منذ التفعيل</span></div></div>
+        <button class="cta ghost" style="margin-top:10px;padding:10px" data-runalert="${i}">اعرض الرحلات</button></div>`}).join('')
+      :`<div class="empty"><span class="ei">${ic('bell',28)}</span><b>ما عندك تنبيهات</b><span>فعّل "نبّهني إذا نزل السعر" من صفحة نتائج الرحلات.</span><button class="cta" data-tab="home">ابحث عن رحلة</button></div>`}
+    <p class="demo">تاريخ الأسعار في النسخة التجريبية محاكاة.</p>`;
+}
+function profileV(){
+  const clicks=S.clicks,val=clicks.reduce((a,c)=>a+c.price,0);
+  const est=clicks.reduce((a,c)=>a+c.price*.08*(c.kind==='hotel'?.08:.02),0);
+  const byP={};clicks.forEach(c=>{byP[c.n]=(byP[c.n]||0)+1});
+  const mx=Math.max(1,...Object.values(byP));
+  return `<div class="pfh"><span class="avatar">${ic('user',26)}</span><div><b>أهلاً بك</b><small>سجّل دخولك عشان تحفظ رحلاتك وتنبيهاتك على كل أجهزتك.</small><br><button class="cta" data-act="login">تسجيل الدخول</button></div></div>
+    <div class="list">
+      <div class="lrow">${ic('coin',20)}<span class="tx">العملة</span><span class="v">ريال سعودي (SAR)</span></div>
+      <div class="lrow">${ic('globe',20)}<span class="tx">اللغة والدولة</span><span class="v">العربية · السعودية</span></div>
+      <button class="lrow" data-tab="alerts">${ic('bell',20)}<span class="tx">تنبيهات الأسعار</span><span class="v">${S.alerts.length}</span>${ic('fwd',16)}</button>
+      <button class="lrow" data-tab="saved">${ic('heart',20)}<span class="tx">المحفوظات</span><span class="v">${S.saved.length}</span>${ic('fwd',16)}</button>
+    </div>
+    <div class="dcard"><h3>لوحة الإحالات<small>لصاحب التطبيق</small></h3>
+      <div class="kp"><div><small>تحويلات للشركاء</small><b>${clicks.length}</b></div><div><small>قيمة الحجوزات</small><b>${money(val)}</b></div><div><small>عمولة تقديرية</small><b>${money(est)}</b></div></div>
+      ${Object.keys(byP).length?Object.entries(byP).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<div class="pbar"><span>${esc(n.replace('الموقع الرسمي · ',''))}</span><span class="trk"><i style="width:${c/mx*100}%"></i></span><b>${c}</b></div>`).join(''):'<p class="xs muted" style="margin:10px 0 0">اضغط "احجز" على أي عرض عشان تظهر التحويلات هنا.</p>'}
+      <p class="xs muted" style="margin:10px 0 0">الافتراض: 8% من التحويلات تصير حجز، والعمولة 2% للطيران و8% للفنادق. الأرقام الفعلية تجي من تقارير الشركاء.</p>
+      ${clicks.length?'<button class="cta ghost" style="margin-top:10px;padding:10px" data-act="resetclicks">تصفير العدّاد</button>':''}
+    </div>
+    <p class="demo">رحّال · نسخة تجريبية. الشركات والأسعار وهمية.</p>`;
+}
+
+/* ---------- sheets ---------- */
+function sheetWrap(title,body,foot,full){
+  return `<div class="scrim ${S.sheet.shown?'still':''}" data-scrim><div class="sheet ${full?'full':''}" role="dialog" aria-modal="true" aria-label="${title}">
+    <div class="sh-h"><button class="iconbtn light" data-act="close" aria-label="إغلاق">${ic('close',18)}</button><b>${title}</b></div>${body}${foot?`<div class="sh-f">${foot}</div>`:''}</div></div>`;
+}
+function apListV(term,kind){
+  const t=term.trim().toLowerCase();
+  let codes=kind==='city'?HCITIES:APS.map(a=>a.c);
+  let head='';
+  if(!t){head=kind==='city'?'وجهات الفنادق':'الأكثر بحثاً';if(kind!=='city')codes=[...POPULAR,...codes.filter(c=>!POPULAR.includes(c))]}
+  else codes=codes.filter(c=>{const a=AP[c];return (a.city+' '+a.country+' '+a.name+' '+a.c).toLowerCase().includes(t)});
+  if(!codes.length)return `<div class="empty"><b>ما لقينا "${esc(term)}"</b><span>جرّب اسم المدينة أو رمز المطار.</span></div>`;
+  return (head?`<div class="lh">${head}</div>`:'')+codes.map(c=>{const a=AP[c];return `<button class="aprow" data-pick="${c}"><span class="ri">${ic(kind==='city'?'bed':'plane',18)}</span><span class="tx"><b>${a.city}، ${a.country}</b><small>${kind==='city'?plural.sites(PROV.length)+' للمقارنة':a.name}</small></span>${kind==='city'?'':`<span class="cc">${a.c}</span>`}</button>`}).join('');
+}
+function calV(){
+  const sh=S.sheet,fl=sh.type==='cal',base=pd(TODAY);
+  let months='';
+  for(let m=0;m<6;m++){
+    const first=new Date(base.getFullYear(),base.getMonth()+m,1,12),y=first.getFullYear(),mo=first.getMonth(),nd=new Date(y,mo+1,0).getDate();
+    const ds=[];for(let d=1;d<=nd;d++)ds.push(ymd(new Date(y,mo,d,12)));
+    let lo=0;
+    const pr={};
+    if(fl){const v=ds.filter(d=>d>=TODAY).map(d=>pr[d]=calPrice(S.fq.from,S.fq.to,d)).sort((a,b)=>a-b);lo=v[Math.floor(v.length/3)]||0}
+    let cells='<span></span>'.repeat(first.getDay());
+    ds.forEach((d,i)=>{
+      const past=d<TODAY,cls=[d===sh.start?'st':'',d===sh.end?'en':'',sh.start&&sh.end&&d>sh.start&&d<sh.end?'in':'',d===TODAY?'today':''].join(' ');
+      cells+=`<button class="day ${cls}" data-day="${d}" ${past?'disabled':''} aria-label="${fdate(d,{weekday:'long',day:'numeric',month:'long'})}">${i+1}${fl&&!past?`<small class="${pr[d]<=lo?'lo':''}">${pr[d]>=1000?(pr[d]/1000).toFixed(1)+'k':pr[d]}</small>`:''}</button>`;
+    });
+    months+=`<div class="calm"><h4>${first.toLocaleDateString(LOC,{month:'long',year:'numeric'})}</h4><div class="calg">${cells}</div></div>`;
+  }
+  const L=fl?['الذهاب','العودة']:['الوصول','المغادرة'];
+  const pickingEnd=!sh.single&&sh.start&&!sh.end;
+  const sum=sh.single?`<div class="calsum" style="grid-template-columns:1fr"><div class="on"><small>${L[0]}</small><b>${sh.start?fdate(sh.start):'—'}</b></div></div>`
+    :`<div class="calsum"><div class="${!pickingEnd?'on':''}"><small>${L[0]}</small><b>${sh.start?fdate(sh.start):'—'}</b></div><div class="${pickingEnd?'on':''}"><small>${L[1]}</small><b>${sh.end?fdate(sh.end):'اختر التاريخ'}</b></div></div>`;
+  const ok=sh.single?!!sh.start:!!(sh.start&&sh.end);
+  const note=fl?'الأسعار التقريبية لرحلة ذهاب لشخص واحد. الأخضر أرخص.':(sh.start&&sh.end?plural.nights(diffDays(sh.start,sh.end)):'اختر تاريخ الوصول ثم المغادرة');
+  return sheetWrap(fl?'اختر تاريخ السفر':'اختر تواريخ الإقامة',
+    sum+`<div class="calw">${['أحد','إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت'].map(d=>`<span>${d}</span>`).join('')}</div><div class="sh-b">${months}</div>`,
+    `<span class="calnote">${note}</span><button class="cta" style="width:auto;padding:13px 24px" data-act="calok" ${ok?'':'disabled'}>تأكيد</button>`,true);
+}
+function stepper(key,label,sub,val,min,max){
+  return `<div class="stp"><div><b>${label}</b><small>${sub}</small></div><div class="c"><button data-step="${key}" data-d="-1" ${val<=min?'disabled':''} aria-label="إنقاص ${label}">${ic('minus',16)}</button><span>${val}</span><button data-step="${key}" data-d="1" ${val>=max?'disabled':''} aria-label="زيادة ${label}">${ic('plus',16)}</button></div></div>`;
+}
+function paxV(){
+  const q=S.fq,tot=q.adults+q.children;
+  return sheetWrap('المسافرون والدرجة',`<div class="sh-b">
+    ${stepper('adults','البالغون','12 سنة فأكثر',q.adults,1,Math.min(9,9-q.children))}
+    ${stepper('children','الأطفال','من 2 إلى 11 سنة',q.children,0,9-q.adults)}
+    ${stepper('infants','الرضّع','أقل من سنتين',q.infants,0,q.adults)}
+    <div class="fh">درجة السفر</div><div class="chips">${Object.entries(CABINS).map(([k,v])=>`<button class="chip ${q.cabin===k?'on':''}" data-cabin="${k}">${v[0]}</button>`).join('')}</div>
+    <p class="xs muted">الحد الأقصى 9 مسافرين، ورضيع واحد لكل بالغ.</p></div>`,
+    `<button class="cta" data-act="close">تم · ${plural.pax(tot+q.infants)}</button>`);
+}
+function guestsV(){
+  const q=S.hq;
+  return sheetWrap('الغرف والضيوف',`<div class="sh-b">
+    ${stepper('rooms','الغرف','',q.rooms,1,Math.min(5,q.adults))}
+    ${stepper('hadults','البالغون','18 سنة فأكثر',q.adults,q.rooms,16)}
+    ${stepper('hchildren','الأطفال','أقل من 18 سنة',q.children,0,8)}</div>`,
+    `<button class="cta" data-act="close">تم</button>`);
+}
+function ffV(){
+  const d=S.sheet.draft,list=S.fr.list,cnt=applyFF(list,d).length;
+  const minP=g=>{const l=list.filter(g);return l.length?money(Math.min(...l.map(f=>f.price)))+' ر.س':'—'};
+  const prices=list.map(f=>f.price),lo=Math.min(...prices),hi=Math.max(...prices),mp=d.maxPrice||hi;
+  const als=[...new Set(list.map(f=>f.al))];
+  return sheetWrap('الفلاتر',`<div class="sh-b">
+    <div class="fh">التوقفات</div><div class="chips">${[0,1,2].map(n=>`<button class="chip ${d.stops.includes(n)?'on':''}" data-ff="stops" data-v="${n}">${n===2?'توقفان أو أكثر':plural.stops(n)}<small>${minP(f=>fstops(f)===n)}</small></button>`).join('')}</div>
+    <div class="fh">وقت الإقلاع في الذهاب</div><div class="tgrid">${BUCKETS.map(([k,t,r,i])=>`<button class="chip ${d.times.includes(k)?'on':''}" data-ff="times" data-v="${k}">${ic(i,20)}<span>${t}<small>${r}</small></span></button>`).join('')}</div>
+    <div class="fh">السعر الأقصى للشخص</div><input class="range" type="range" id="ffprice" min="${lo}" max="${hi}" step="5" value="${mp}" aria-label="السعر الأقصى">
+    <div class="rangel"><span>${money(lo)} ر.س</span><b id="ffpl">حتى ${money(mp)} ر.س</b></div>
+    <div class="fh">الأمتعة</div><button class="chk ${d.bag?'on':''}" data-ff="bag"><span class="bx">${ic('check',14)}</span><span class="tx">تشمل حقيبة مشحونة</span></button>
+    <div class="fh">شركات الطيران</div>${als.map(c=>`<button class="chk ${d.airlines.includes(c)?'on':''}" data-ff="airlines" data-v="${c}"><span class="bx">${ic('check',14)}</span><span class="alogo" style="background:${AL[c].col};width:28px;height:28px;font-size:10px">${c}</span><span class="tx">${AL[c].n}</span><span class="xs muted">${minP(f=>f.al===c)}</span></button>`).join('')}
+  </div>`,`<button class="cta ghost" data-act="ffreset">مسح</button><button class="cta" data-act="ffapply" id="ffgo">عرض ${cnt} رحلة</button>`);
+}
+function hfV(){
+  const d=S.sheet.draft,list=S.hr.list,cnt=applyHF(list,d).length;
+  const prices=list.map(h=>h.night),lo=Math.min(...prices),hi=Math.max(...prices),mp=d.maxPrice||hi;
+  return sheetWrap('فلاتر الفنادق',`<div class="sh-b">
+    <div class="fh">التصنيف</div><div class="chips">${[2,3,4,5].map(n=>`<button class="chip ${d.stars.includes(n)?'on':''}" data-hfv="stars" data-v="${n}">${n} ${ic('star',13)}</button>`).join('')}</div>
+    <div class="fh">تقييم النزلاء</div><div class="chips">${[[0,'الكل'],[7,'7+ جيد جداً'],[8,'8+ رائع جداً'],[9,'9+ استثنائي']].map(([v,t])=>`<button class="chip ${d.minScore===v?'on':''}" data-hfv="minScore" data-v="${v}">${t}</button>`).join('')}</div>
+    <div class="fh">السعر الأقصى لليلة</div><input class="range" type="range" id="hfprice" min="${lo}" max="${hi}" step="5" value="${mp}" aria-label="السعر الأقصى">
+    <div class="rangel"><span>${money(lo)} ر.س</span><b id="hfpl">حتى ${money(mp)} ر.س</b></div>
+    <div class="fh">خيارات</div>
+    <button class="chk ${d.cancel?'on':''}" data-hfv="cancel"><span class="bx">${ic('check',14)}</span><span class="tx">إلغاء مجاني</span></button>
+    <button class="chk ${d.breakfast?'on':''}" data-hfv="breakfast"><span class="bx">${ic('check',14)}</span><span class="tx">الإفطار مشمول</span></button>
+  </div>`,`<button class="cta ghost" data-act="hfreset">مسح</button><button class="cta" data-act="hfapply" id="hfgo">عرض ${cnt} فندق</button>`);
+}
+function sheetV(){
+  const sh=S.sheet;if(!sh)return '';
+  if(sh.type==='ap'||sh.type==='city'){
+    const t=sh.type==='city'?'اختر الوجهة':sh.v==='from'?'السفر من':'السفر إلى';
+    return sheetWrap(t,`<div style="padding:0 16px"><label class="srch">${ic('search',18)}<input id="apq" placeholder="المدينة أو المطار" autocomplete="off" value="${esc(sh.term||'')}" aria-label="بحث"></label></div><div class="sh-b" id="aplist">${apListV(sh.term||'',sh.type)}</div>`,'',true);
+  }
+  return {cal:calV,hcal:calV,pax:paxV,guests:guestsV,ff:ffV,hf:hfV}[sh.type]();
+}
+
+/* ---------- redirect ---------- */
+function redirV(){
+  const r=S.redir;if(!r)return '';
+  return `<div class="redir" role="dialog" aria-modal="true" aria-label="التحويل إلى موقع الحجز">
+    <div class="hop"><span class="plogo" style="background:var(--navy)">ر</span><span class="dots"><i></i><i></i><i></i></span><span class="plogo" style="background:${r.p.col}">${abbr(r.p)}</span></div>
+    <h2>${r.phase===1?'ننقلك إلى '+esc(r.p.n):'هنا تكمل الحجز عند '+esc(r.p.n)}</h2>
+    <p class="muted sm">${esc(r.title)}</p>
+    <div class="pr">${money(r.price)} <small>ر.س</small></div>
+    ${r.phase===1?'<p class="xs muted">ما نضيف أي رسوم. السعر النهائي يحدده موقع الحجز.</p>'
+      :`<div class="note">في التطبيق الفعلي يفتح هنا موقع ${esc(r.p.n)} برابط الإحالة الخاص بك، ويكمل المسافر الحجز والدفع هناك، وتُحتسب لك العمولة.</div><button class="cta" data-act="redirclose">رجوع إلى رحّال</button>`}
+  </div>`;
+}
+
+/* ---------- render ---------- */
+const VIEWS={home:homeV,saved:savedV,alerts:alertsV,profile:profileV,fres:fresV,fdet:fdetV,hres:hresV,hdet:hdetV};
+function curName(){return S.stack.length?S.stack[S.stack.length-1]:S.tab}
+function render(keepScroll){
+  const sc=$('#screen'),st=sc.scrollTop;
+  sc.innerHTML=VIEWS[curName()]();
+  if(keepScroll)sc.scrollTop=st;
+  const tb=$('#tabbar');tb.hidden=S.stack.length>0;
+  const fs=S.saved.length,al=S.alerts.length;
+  tb.innerHTML=[['home','الرئيسية','home',0],['saved','المحفوظات','heart',fs],['alerts','التنبيهات','bell',al],['profile','حسابي','user',0]].map(([k,t,i,n])=>`<button class="${S.tab===k?'on':''}" data-tab="${k}" aria-current="${S.tab===k?'page':'false'}">${ic(i,22)}${t}${n?`<span class="n">${n}</span>`:''}</button>`).join('');
+  renderSheet();
+  $('#redir-root').innerHTML=redirV();
+}
+function renderSheet(){
+  const root=$('#sheet-root'),b=root.querySelector('.sh-b'),st=b?b.scrollTop:0;
+  root.innerHTML=sheetV();
+  const nb=root.querySelector('.sh-b');
+  if(nb&&S.sheet&&S.sheet.shown)nb.scrollTop=st;
+  if(S.sheet&&!S.sheet.shown){
+    S.sheet.shown=true;
+    const inp=root.querySelector('#apq');if(inp)setTimeout(()=>inp.focus(),60);
+    const sel=root.querySelector('.day.st');if(sel)sel.scrollIntoView({block:'center'});
+  }
+}
+function push(name){S.scroll[curName()]=$('#screen').scrollTop;S.stack.push(name);render();$('#screen').scrollTop=0}
+function pop(){S.stack.pop();render();$('#screen').scrollTop=S.scroll[curName()]||0}
+function openSheet(o){S.sheet={...o,shown:false};renderSheet()}
+function closeSheet(){S.sheet=null;renderSheet();render(true)}
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2400)}
+
+/* ---------- actions ---------- */
+function addRecent(mode,q){
+  const k=mode+JSON.stringify(q);
+  S.recent=[{mode,q:{...q}},...S.recent.filter(x=>x.mode+JSON.stringify(x.q)!==k)].slice(0,8);store('recent',S.recent);
+}
+function runFlights(q,fromStrip){
+  S.fq={...q};
+  if(!fromStrip){S.ff={stops:[],times:[],airlines:[],maxPrice:0,bag:false};S.fsort='best'}
+  S.fr={q:{...q},list:null,loading:true};addRecent('f',q);
+  if(curName()!=='fres')push('fres');else render(true);
+  const my=S.fr;setTimeout(()=>{if(S.fr!==my)return;my.list=searchFlights(my.q);my.loading=false;if(curName()==='fres')render(true)},fromStrip?650:1300);
+}
+function runHotels(q){
+  S.hq={...q};S.hf={stars:[],minScore:0,maxPrice:0,cancel:false,breakfast:false};S.hsort='rec';
+  S.hr={q:{...q},list:null,loading:true};addRecent('h',q);push('hres');
+  const my=S.hr;setTimeout(()=>{if(S.hr!==my)return;my.list=searchHotels(my.q);my.loading=false;if(curName()==='hres')render(true)},1200);
+}
+function freshDates(q,k1,k2){
+  if(q[k1]<TODAY){const n=k2&&q[k2]?Math.max(1,diffDays(q[k1],q[k2])):0;q[k1]=addDays(TODAY,7);if(k2&&q[k2])q[k2]=addDays(q[k1],n)}
+  return q;
+}
+function findItem(id){
+  if(S.fr&&S.fr.list){const f=S.fr.list.find(x=>x.id===id);if(f)return {...f,q:{...S.fr.q}}}
+  if(S.hr&&S.hr.list){const h=S.hr.list.find(x=>x.id===id);if(h)return h}
+  return S.saved.find(x=>x.id===id);
+}
+function toggleSave(id){
+  if(isSaved(id)){S.saved=S.saved.filter(x=>x.id!==id);toast('أزلناه من المحفوظات')}
+  else{const it=(S.sel&&S.sel.id===id)?S.sel:findItem(id);if(!it)return;S.saved.unshift(JSON.parse(JSON.stringify(it)));toast('انحفظ في المحفوظات')}
+  store('saved',S.saved);
+  if(S.sel&&S.sel.id===id)S.sel={...S.sel};
+  render(true);
+}
+function book(i){
+  const it=S.sel,offs=it.kind==='flight'?flightOffers(it):hotelOffers(it),o=offs[+i];if(!o)return;
+  const title=it.kind==='flight'?`${AP[it.q.from].city} ← ${AP[it.q.to].city} · ${fdate(it.q.date)}`:`${it.name} · ${plural.nights(it.nights)}`;
+  const price=it.kind==='flight'?o.price:o.price*it.nights;
+  S.clicks.push({n:o.p.n,price:it.kind==='flight'?o.price*paxMult(it.q):price,kind:it.kind,at:Date.now()});store('clicks',S.clicks);
+  S.redir={p:o.p,price,title,phase:1};$('#redir-root').innerHTML=redirV();
+  setTimeout(()=>{if(S.redir){S.redir.phase=2;$('#redir-root').innerHTML=redirV()}},1700);
+}
+
+const H={
+  save:v=>toggleSave(v),
+  book:v=>book(v),
+  tab:v=>{S.tab=v;S.stack=[];S.sheet=null;render();$('#screen').scrollTop=0},
+  mode:v=>{S.mode=v;render(true)},
+  trip:v=>{S.fq.trip=v;if(v==='rt'&&(!S.fq.ret||S.fq.ret<=S.fq.date))S.fq.ret=addDays(S.fq.date,5);render(true)},
+  sheet:(v,el)=>{
+    const t=v;
+    if(t==='ap')openSheet({type:'ap',v:el.dataset.v,term:''});
+    else if(t==='city')openSheet({type:'city',term:''});
+    else if(t==='cal')openSheet({type:'cal',single:S.fq.trip==='ow',start:S.fq.date,end:S.fq.trip==='rt'?S.fq.ret:null});
+    else if(t==='hcal')openSheet({type:'hcal',start:S.hq.in,end:S.hq.out});
+    else if(t==='ff')openSheet({type:'ff',draft:JSON.parse(JSON.stringify(S.ff))});
+    else if(t==='hf')openSheet({type:'hf',draft:JSON.parse(JSON.stringify(S.hf))});
+    else openSheet({type:t});
+  },
+  pick:v=>{
+    const sh=S.sheet;
+    if(sh.type==='city')S.hq.city=v;
+    else{const other=sh.v==='from'?'to':'from';if(S.fq[other]===v)S.fq[other]=S.fq[sh.v];S.fq[sh.v]=v}
+    closeSheet();
+  },
+  day:v=>{
+    const sh=S.sheet;
+    if(sh.single)sh.start=v;
+    else if(!sh.start||sh.end||v<=sh.start){sh.start=v;sh.end=null}
+    else{if(sh.type==='hcal'&&diffDays(sh.start,v)>30){toast('أقصى مدة 30 ليلة');return}sh.end=v}
+    renderSheet();
+  },
+  step:(k,el)=>{
+    const d=+el.dataset.d,q=S.fq,h=S.hq;
+    if(k==='adults'){q.adults+=d;q.infants=Math.min(q.infants,q.adults)}
+    else if(k==='children')q.children+=d;else if(k==='infants')q.infants+=d;
+    else if(k==='rooms')h.rooms+=d;else if(k==='hadults')h.adults+=d;else if(k==='hchildren')h.children+=d;
+    renderSheet();
+  },
+  cabin:v=>{S.fq.cabin=v;renderSheet()},
+  ff:(k,el)=>{
+    const d=S.sheet.draft,v=el.dataset.v;
+    if(k==='bag')d.bag=!d.bag;
+    else{const val=k==='stops'?+v:v;const a=d[k];const i=a.indexOf(val);i<0?a.push(val):a.splice(i,1)}
+    renderSheet();
+  },
+  hfv:(k,el)=>{
+    const d=S.sheet.draft,v=el.dataset.v;
+    if(k==='stars'){const i=d.stars.indexOf(+v);i<0?d.stars.push(+v):d.stars.splice(i,1)}
+    else if(k==='minScore')d.minScore=+v;else d[k]=!d[k];
+    renderSheet();
+  },
+  fsort:v=>{S.fsort=v;render(true)},
+  hsort:v=>{S.hsort=v;render(true)},
+  savedtab:v=>{S.savedTab=v;render(true)},
+  date:v=>{const q=S.fr.q,shift=diffDays(q.date,v);runFlights({...q,date:v,ret:q.trip==='rt'?addDays(q.ret,shift):q.ret},true)},
+  fopen:v=>{const it=findItem(v);if(!it)return;S.sel=it;push('fdet')},
+  hopen:v=>{const it=findItem(v);if(!it)return;S.sel=it;push('hdet')},
+  deal:v=>{const q={...S.fq,to:v,trip:'rt',date:addDays(TODAY,14),ret:addDays(TODAY,21)};runFlights(q)},
+  hdeal:v=>{runHotels({...S.hq,city:v,in:addDays(TODAY,14),out:addDays(TODAY,16)})},
+  recent:v=>{const x=S.recent[+v];if(!x)return;if(x.mode==='f')runFlights(freshDates({...x.q},'date','ret'));else runHotels(freshDates({...x.q},'in','out'))},
+  delalert:v=>{S.alerts.splice(+v,1);store('alerts',S.alerts);render(true)},
+  runalert:v=>{const a=S.alerts[+v];if(a){S.tab='home';S.stack=[];runFlights(freshDates({...S.fq,...a.q},'date','ret'))}},
+  scrim:(v,el,e)=>{if(e.target===el)closeSheet()},
+  act:v=>{
+    const A={
+      back:pop,close:closeSheet,
+      swap:()=>{const q=S.fq;[q.from,q.to]=[q.to,q.from];render(true)},
+      addret:()=>{S.fq.trip='rt';S.fq.ret=addDays(S.fq.date,5);render(true);openSheet({type:'cal',single:false,start:S.fq.date,end:S.fq.ret})},
+      fsearch:()=>{if(S.fq.date<TODAY){toast('اختر تاريخ ما مضى');return}runFlights(S.fq)},
+      hsearch:()=>{if(S.hq.in<TODAY){toast('اختر تاريخ ما مضى');return}runHotels(S.hq)},
+      calok:()=>{const sh=S.sheet;if(sh.type==='cal'){S.fq.date=sh.start;if(!sh.single)S.fq.ret=sh.end}else{S.hq.in=sh.start;S.hq.out=sh.end}closeSheet()},
+      direct:()=>{const on=S.ff.stops.length===1&&S.ff.stops[0]===0;S.ff.stops=on?[]:[0];render(true)},
+      bagonly:()=>{S.ff.bag=!S.ff.bag;render(true)},
+      hcancel:()=>{S.hf.cancel=!S.hf.cancel;render(true)},
+      ffclear:()=>{S.ff={stops:[],times:[],airlines:[],maxPrice:0,bag:false};render(true)},
+      hfclear:()=>{S.hf={stars:[],minScore:0,maxPrice:0,cancel:false,breakfast:false};render(true)},
+      ffreset:()=>{S.sheet.draft={stops:[],times:[],airlines:[],maxPrice:0,bag:false};renderSheet()},
+      hfreset:()=>{S.sheet.draft={stars:[],minScore:0,maxPrice:0,cancel:false,breakfast:false};renderSheet()},
+      ffapply:()=>{S.ff=S.sheet.draft;closeSheet();$('#screen').scrollTop=0},
+      hfapply:()=>{S.hf=S.sheet.draft;closeSheet();$('#screen').scrollTop=0},
+      alert:()=>{
+        const q=S.fr.q,k=alertKey(q),i=S.alerts.findIndex(a=>a.key===k);
+        if(i>=0){S.alerts.splice(i,1);toast('أوقفنا التنبيه')}
+        else{S.alerts.unshift({key:k,q:{from:q.from,to:q.to,date:q.date,ret:q.ret,trip:q.trip,cabin:q.cabin},price:Math.min(...S.fr.list.map(f=>f.price)),at:Date.now()});toast('بنبلغك إذا نزل السعر')}
+        store('alerts',S.alerts);render(true);
+      },
+      redirclose:()=>{S.redir=null;$('#redir-root').innerHTML=''},
+      login:()=>toast('تسجيل الدخول غير متاح في النسخة التجريبية'),
+      resetclicks:()=>{S.clicks=[];store('clicks',S.clicks);render(true)}
+    };
+    (A[v]||(()=>{}))();
+  }
+};
+const KEYS=['save','book','delalert','runalert','pick','day','step','cabin','ff','hfv','sheet','mode','trip','fsort','hsort','savedtab','date','deal','hdeal','recent','fopen','hopen','tab','act','scrim'];
+const SEL=KEYS.map(k=>`[data-${k}]`).join(',');
+document.addEventListener('click',e=>{
+  const el=e.target.closest(SEL);if(!el)return;
+  for(const k of KEYS){if(el.hasAttribute('data-'+k)){if(el.disabled)return;H[k](el.getAttribute('data-'+k),el,e);return}}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='apq'){S.sheet.term=t.value;$('#aplist').innerHTML=apListV(t.value,S.sheet.type)}
+  else if(t.id==='ffprice'){const d=S.sheet.draft;d.maxPrice=+t.value>=+t.max?0:+t.value;$('#ffpl').textContent='حتى '+money(+t.value)+' ر.س';$('#ffgo').textContent='عرض '+applyFF(S.fr.list,d).length+' رحلة'}
+  else if(t.id==='hfprice'){const d=S.sheet.draft;d.maxPrice=+t.value>=+t.max?0:+t.value;$('#hfpl').textContent='حتى '+money(+t.value)+' ر.س';$('#hfgo').textContent='عرض '+applyHF(S.hr.list,d).length+' فندق'}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(S.redir)H.act('redirclose');else if(S.sheet)closeSheet()}});
+
+render();
+</script>
+</body>
+</html>
