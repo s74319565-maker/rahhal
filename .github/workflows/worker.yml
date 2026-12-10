@@ -5,12 +5,18 @@ on:
     branches: [main]
     paths: ['worker/**', 'shared/**', 'src/core/random.js', '.github/workflows/worker.yml']
   workflow_dispatch:
+    inputs:
+      environment:
+        description: 'production or staging'
+        default: staging
+        type: choice
+        options: [staging, production]
 
 permissions:
   contents: read
 
 concurrency:
-  group: worker
+  group: worker-${{ inputs.environment || 'production' }}
   cancel-in-progress: false
 
 jobs:
@@ -19,9 +25,9 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      WRANGLER: npx --yes wrangler@4
+      TARGET: ${{ inputs.environment || 'production' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Check Cloudflare access
         id: cf
@@ -33,31 +39,51 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: steps.cf.outputs.skip == 'false'
         with:
           node-version: 22
 
-      - name: Test
+      - name: Install (pinned) and test
         if: steps.cf.outputs.skip == 'false'
-        run: npm install --no-audit --no-fund && npm test
+        run: |
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+          npm test
+          npm install --no-save --no-audit --no-fund "wrangler@${WRANGLER_VERSION:-4}"
+        env:
+          WRANGLER_VERSION: ${{ vars.WRANGLER_VERSION }}
 
-      - name: Database (create once, then migrate)
+      - name: Database (create once), back up, then migrate
         if: steps.cf.outputs.skip == 'false'
         working-directory: worker
         run: |
           set -euo pipefail
-          find_id() { $WRANGLER d1 list --json | jq -r '.[] | select(.name=="sayro-db") | .uuid' | head -n1; }
+          W="npx wrangler"
+          DB=sayro-db; PH=__D1_ID__; ENVFLAG=""
+          if [ "$TARGET" = "staging" ]; then DB=sayro-db-staging; PH=__D1_STAGING_ID__; ENVFLAG="--env staging"; fi
+          find_id() { $W d1 list --json | jq -r --arg n "$DB" '.[] | select(.name==$n) | .uuid' | head -n1; }
           ID="$(find_id || true)"
-          if [ -z "$ID" ]; then $WRANGLER d1 create sayro-db; ID="$(find_id)"; fi
+          if [ -z "$ID" ]; then $W d1 create "$DB"; ID="$(find_id)"; fi
           test -n "$ID"
-          sed -i "s/__D1_ID__/${ID}/" wrangler.toml
-          $WRANGLER d1 migrations apply sayro-db --remote
+          sed -i "s/${PH}/${ID}/" wrangler.toml
+          # ISS-010: export before every migration and record the Time Travel bookmark for rollback.
+          mkdir -p ../backup
+          $W d1 time-travel info "$DB" $ENVFLAG --json > ../backup/bookmark.json || true
+          $W d1 export "$DB" --remote $ENVFLAG --output "../backup/${DB}-pre-migration.sql" || echo "::warning::export failed (new database?)"
+          $W d1 migrations apply "$DB" --remote $ENVFLAG
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.cf.outputs.skip == 'false'
+        with:
+          name: d1-pre-migration-${{ github.run_id }}
+          path: backup
+          retention-days: 30
 
       - name: Deploy worker
         if: steps.cf.outputs.skip == 'false'
         working-directory: worker
-        run: $WRANGLER deploy
+        run: |
+          if [ "$TARGET" = "staging" ]; then npx wrangler deploy --env staging; else npx wrangler deploy; fi
 
       - name: Secrets
         if: steps.cf.outputs.skip == 'false'
@@ -68,13 +94,24 @@ jobs:
           TP_MARKER: ${{ secrets.TP_MARKER }}
           DUFFEL_TOKEN: ${{ secrets.DUFFEL_TOKEN }}
           LITEAPI_KEY: ${{ secrets.LITEAPI_KEY }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
         run: |
           set -euo pipefail
-          EXISTING="$($WRANGLER secret list 2>/dev/null || true)"
+          ENVFLAG=""; if [ "$TARGET" = "staging" ]; then ENVFLAG="--env staging"; fi
+          EXISTING="$(npx wrangler secret list $ENVFLAG 2>/dev/null || true)"
           if ! grep -q '"LINK_SECRET"' <<< "$EXISTING"; then
-            openssl rand -hex 32 | $WRANGLER secret put LINK_SECRET
+            openssl rand -hex 32 | npx wrangler secret put LINK_SECRET $ENVFLAG
           fi
-          for NAME in ADMIN_TOKEN TP_TOKEN TP_MARKER DUFFEL_TOKEN LITEAPI_KEY; do
+          for NAME in ADMIN_TOKEN TP_TOKEN TP_MARKER DUFFEL_TOKEN LITEAPI_KEY VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY; do
             VAL="${!NAME:-}"
-            if [ -n "$VAL" ]; then printf '%s' "$VAL" | $WRANGLER secret put "$NAME"; fi
+            if [ -n "$VAL" ]; then printf '%s' "$VAL" | npx wrangler secret put "$NAME" $ENVFLAG; fi
           done
+          if [ -n "${CONTACT_EMAIL:-}" ]; then printf 'mailto:%s' "$CONTACT_EMAIL" | npx wrangler secret put VAPID_SUBJECT $ENVFLAG; fi
+
+      - name: Smoke test
+        if: steps.cf.outputs.skip == 'false' && vars.API_BASE != ''
+        run: |
+          sleep 5
+          curl -fsS "${{ vars.API_BASE }}/api/health" | tee health.json

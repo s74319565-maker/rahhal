@@ -1,0 +1,32 @@
+# CI-only configuration for load tests on a local Workers runtime (wrangler dev). Never deployed.
+name = "sayro-api-loadtest"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+
+[vars]
+ENVIRONMENT = "loadtest"
+ALLOWED_ORIGINS = "http://127.0.0.1:8787"
+CURRENCY = "SAR"
+TP_TOKEN = "loadtest"
+TP_MARKER = "1"
+LINK_SECRET = "loadtest-link-secret-0123456789abcdef"
+LITEAPI_KEY = "sand_loadtest"
+SUPPLIER_BASE_OVERRIDE = "http://127.0.0.1:9100"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sayro-db"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[[unsafe.bindings]]
+name = "RL"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 1000000, period = 60 }
+
+[[unsafe.bindings]]
+name = "RL_WRITE"
+type = "ratelimit"
+namespace_id = "1002"
+simple = { limit = 1000000, period = 60 }

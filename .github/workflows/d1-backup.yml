@@ -1,0 +1,38 @@
+# Daily logical backup of the D1 database (ISS-010), in addition to D1 Time Travel (any minute, 30 days).
+# The export is verified by restoring it into a fresh SQLite database before it is stored.
+name: D1 backup
+
+on:
+  schedule:
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: Export and verify
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-audit --no-fund "wrangler@${{ vars.WRANGLER_VERSION || '4' }}" > /dev/null
+          mkdir -p backup
+          F="backup/sayro-db-$(date -u +%Y%m%dT%H%MZ).sql"
+          npx wrangler d1 export sayro-db --remote --output "$F" --config worker/wrangler.toml
+          npx wrangler d1 time-travel info sayro-db --json --config worker/wrangler.toml > backup/bookmark.json || true
+          node --no-warnings scripts/d1-restore-drill.mjs "$F" | tee backup/verify.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        with:
+          name: d1-backup-${{ github.run_id }}
+          path: backup
+          retention-days: 30

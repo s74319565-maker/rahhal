@@ -5,6 +5,8 @@
 import { AP } from '../../../shared/airports.js';
 
 const BASE = 'https://api.liteapi.travel/v3.0';
+// Load tests point suppliers at a local simulator. Never honoured in production.
+const base = (env) => (env.SUPPLIER_BASE_OVERRIDE && env.ENVIRONMENT !== 'production' ? env.SUPPLIER_BASE_OVERRIDE + '/v3.0' : BASE);
 import { SupplierLimited } from '../lib/ops.js';
 
 export const PUBLIC_SANDBOX_KEY = 'sand_c0155ab8-c683-4f26-8f94-b5e92c5797b9';
@@ -78,7 +80,7 @@ export async function liteHotels(env, q, fetchFn = fetch, signal) {
     checkin: q.in, checkout: q.out, currency: String(env.CURRENCY || 'SAR').toUpperCase(), guestNationality: env.GUEST_NATIONALITY || 'SA',
     occupancies: occupancies(q), cityName: city.en, countryCode: city.cc, limit: 40, timeout: 12, includeHotelData: true, maxRatesPerHotel: 8,
   };
-  const res = await fetchFn(`${BASE}/hotels/rates`, { method: 'POST', headers: headers(env, true), body: JSON.stringify(body), signal });
+  const res = await fetchFn(`${base(env)}/hotels/rates`, { method: 'POST', headers: headers(env, true), body: JSON.stringify(body), signal });
   if (res.status === 204) return [];
   if (res.status === 429) throw new SupplierLimited('liteapi', Number(res.headers.get('retry-after')) || 60);
   if (!res.ok) throw new Error(`liteapi ${res.status}`);
@@ -90,8 +92,8 @@ const stripTags = (s) => String(s || '').replace(/<br\s*\/?>/gi, '\n').replace(/
 
 export async function liteHotelDetails(env, id, fetchFn = fetch, signal) {
   const [info, rev] = await Promise.allSettled([
-    fetchFn(`${BASE}/data/hotel?${new URLSearchParams({ hotelId: id, timeout: '8' })}`, { headers: headers(env), signal }).then((r) => (r.ok ? r.json() : null)),
-    fetchFn(`${BASE}/data/reviews?${new URLSearchParams({ hotelId: id, limit: '10', timeout: '6' })}`, { headers: headers(env), signal }).then((r) => (r.ok ? r.json() : null)),
+    fetchFn(`${base(env)}/data/hotel?${new URLSearchParams({ hotelId: id, timeout: '8' })}`, { headers: headers(env), signal }).then((r) => (r.ok ? r.json() : null)),
+    fetchFn(`${base(env)}/data/reviews?${new URLSearchParams({ hotelId: id, limit: '10', timeout: '6' })}`, { headers: headers(env), signal }).then((r) => (r.ok ? r.json() : null)),
   ]);
   const d = (info.status === 'fulfilled' && info.value && info.value.data) || {};
   const reviews = (rev.status === 'fulfilled' && rev.value && Array.isArray(rev.value.data)) ? rev.value.data : [];

@@ -234,3 +234,11 @@ test('ISS-007 drop threshold: at least 3% and 10 currency units', () => {
   assert.equal(isDrop(700, 560), true); assert.equal(isDrop(700, 690), false); assert.equal(isDrop(200, 193), false); assert.equal(isDrop(700, 900), false);
   assert.deepEqual([...unb64u(b64u(new Uint8Array([1, 2, 250])))], [1, 2, 250]);
 });
+
+test('load-test supplier override is ignored in production', async () => {
+  await call('GET', FQ, { e: env({ SUPPLIER_BASE_OVERRIDE: 'http://127.0.0.1:9100', ENVIRONMENT: 'production' }) });
+  assert.ok(calls.every((c) => c.url.startsWith('https://api.travelpayouts.com/')));
+  calls = [];
+  await call('GET', FQ.replace(D1, day(21)), { e: env({ SUPPLIER_BASE_OVERRIDE: 'http://127.0.0.1:9100', ENVIRONMENT: 'loadtest' }) });
+  assert.ok(calls[0].url.startsWith('http://127.0.0.1:9100/aviasales/v3/'));
+});

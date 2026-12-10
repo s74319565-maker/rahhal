@@ -1,12 +1,18 @@
 # Cloudflare Worker for Sayro. The deploy workflow fills in database_id.
 # Secrets (set by the workflow from GitHub secrets, never committed):
-#   LINK_SECRET, ADMIN_TOKEN, TP_TOKEN, TP_MARKER, DUFFEL_TOKEN, LITEAPI_KEY
+#   LINK_SECRET, ADMIN_TOKEN, TP_TOKEN, TP_MARKER, DUFFEL_TOKEN, LITEAPI_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY
 name = "sayro-api"
 main = "src/index.js"
 compatibility_date = "2025-06-01"
 workers_dev = true
 
+# Workers Logs: every console line (JSON from lib/ops.js) is kept and searchable (ISS-009).
+[observability]
+enabled = true
+head_sampling_rate = 1
+
 [vars]
+ENVIRONMENT = "production"
 ALLOWED_ORIGINS = "https://s74319565-maker.github.io"
 CURRENCY = "SAR"
 TP_MARKET = "sa"
@@ -31,3 +37,19 @@ name = "RL"
 type = "ratelimit"
 namespace_id = "1001"
 simple = { limit = 60, period = 60 }
+
+# Writes (alerts, push subscriptions): 10 per minute per IP (ISS-014).
+[[unsafe.bindings]]
+name = "RL_WRITE"
+type = "ratelimit"
+namespace_id = "1002"
+simple = { limit = 10, period = 60 }
+
+# Staging: same code, separate database and name; deploy with `wrangler deploy --env staging` (ISS-010).
+[env.staging]
+name = "sayro-api-staging"
+workers_dev = true
+vars = { ENVIRONMENT = "staging", ALLOWED_ORIGINS = "https://s74319565-maker.github.io", CURRENCY = "SAR", TP_MARKET = "sa", GUEST_NATIONALITY = "SA", CONVERSION_RATE = "0.06", COMMISSION_FLIGHT = "0.011", COMMISSION_HOTEL = "0.05" }
+triggers = { crons = ["17 */6 * * *"] }
+d1_databases = [{ binding = "DB", database_name = "sayro-db-staging", database_id = "__D1_STAGING_ID__", migrations_dir = "migrations" }]
+unsafe = { bindings = [{ name = "RL", type = "ratelimit", namespace_id = "2001", simple = { limit = 60, period = 60 } }, { name = "RL_WRITE", type = "ratelimit", namespace_id = "2002", simple = { limit = 10, period = 60 } }] }

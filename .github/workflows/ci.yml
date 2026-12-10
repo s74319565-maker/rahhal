@@ -3,7 +3,7 @@ name: Checks
 on:
   pull_request:
   push:
-    branches-ignore: [main]
+    branches-ignore: [main, ci-results]
 
 permissions:
   contents: read
@@ -12,10 +12,22 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      - run: if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
       - run: npm run lint
       - run: npm test
+      - name: Build check
+        run: node scripts/build.mjs --out _site --version ci-${GITHUB_SHA::8} --site https://example.github.io/rahhal/
+
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-audit --no-fund playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: node --test --test-concurrency=1 tests/e2e/

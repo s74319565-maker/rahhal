@@ -1,0 +1,48 @@
+# Uptime monitor (ISS-009): checks the API every 15 minutes. On failure it opens (or updates) one
+# GitHub issue labelled "incident", which notifies the repository owner; on recovery it closes it.
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    if: vars.API_BASE != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Health check
+        id: h
+        env:
+          API: ${{ vars.API_BASE }}
+        run: |
+          set +e
+          CODE=$(curl -s -o body.json -w '%{http_code}' --max-time 20 "$API/api/health")
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "HTTP $CODE"; cat body.json; echo
+          if [ "$CODE" = "200" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Open or update incident
+        if: steps.h.outputs.ok == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(gh issue list -R "$GITHUB_REPOSITORY" --label incident --state open --json number -q '.[0].number')
+          MSG="Health check failed at $(date -u +%FT%TZ): HTTP ${{ steps.h.outputs.code }}. See docs/RUNBOOK.md."
+          if [ -z "$N" ]; then
+            gh label create incident -R "$GITHUB_REPOSITORY" --color B60205 2>/dev/null || true
+            gh issue create -R "$GITHUB_REPOSITORY" --label incident --title "API down: health check failing" --body "$MSG"
+          else
+            gh issue comment "$N" -R "$GITHUB_REPOSITORY" --body "$MSG"
+          fi
+      - name: Close incident on recovery
+        if: steps.h.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(gh issue list -R "$GITHUB_REPOSITORY" --label incident --state open --json number -q '.[0].number')
+          if [ -n "$N" ]; then gh issue close "$N" -R "$GITHUB_REPOSITORY" --comment "Recovered at $(date -u +%FT%TZ)."; fi

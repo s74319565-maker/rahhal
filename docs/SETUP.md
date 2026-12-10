@@ -69,3 +69,17 @@
 ## إذا تغيّر رابط التطبيق
 
 لو نقلته لنطاق خاص، عدّل `ALLOWED_ORIGINS` في `worker/wrangler.toml` ليطابق الرابط الجديد، وإلا يرفض الخادم الطلبات.
+
+
+## إضافات ما بعد التدقيق (ديسمبر 2026)
+
+| المكان | الاسم | الغرض |
+|---|---|---|
+| Secrets | `VAPID_PUBLIC_KEY`، `VAPID_PRIVATE_KEY` | إشعارات نزول السعر. ولّدها بـ `node scripts/gen-vapid.mjs` |
+| Variables | `CONTACT_EMAIL` | بريد التواصل الظاهر في الإعدادات، ومرسل الإشعارات (VAPID) |
+| Variables | `CONTACT_PHONE`، `COMPANY_NAME`، `COMPANY_REG` | بيانات الإفصاح التجاري الظاهرة في الإعدادات |
+| Variables | `WRANGLER_VERSION` | إصدار wrangler المثبّت للنشر والنسخ الاحتياطي |
+
+- النشر يمر الآن عبر `scripts/build.mjs`، وهو يوقف النشر إذا فشل أي استبدال.
+- قبل الإنتاج: شغّل `worker.yml` يدوياً على `staging` أولاً.
+- التشغيل اليومي: راجع `docs/RUNBOOK.md`.

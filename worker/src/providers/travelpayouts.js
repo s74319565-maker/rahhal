@@ -7,12 +7,14 @@ import { SupplierLimited } from '../lib/ops.js';
 import { hash } from '../../../src/core/random.js';
 
 const BASE = 'https://api.travelpayouts.com/aviasales/v3';
+// Load tests point suppliers at a local simulator. Never honoured in production.
+const base = (env) => (env.SUPPLIER_BASE_OVERRIDE && env.ENVIRONMENT !== 'production' ? env.SUPPLIER_BASE_OVERRIDE + '/aviasales/v3' : BASE);
 const CODE3 = /^[A-Z]{3}$/;
 
 export const tpEnabled = (env) => Boolean(env.TP_TOKEN);
 
 async function call(env, path, params, fetchFn, signal) {
-  const url = `${BASE}/${path}?${new URLSearchParams(params)}`;
+  const url = `${base(env)}/${path}?${new URLSearchParams(params)}`;
   const res = await fetchFn(url, { headers: { 'X-Access-Token': env.TP_TOKEN, accept: 'application/json' }, signal });
   if (res.status === 429) throw new SupplierLimited('travelpayouts', Number(res.headers.get('retry-after')) || 60);
   if (!res.ok) throw new Error(`travelpayouts ${res.status}`);
