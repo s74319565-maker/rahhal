@@ -1,0 +1,8 @@
+# Gitleaks configuration: default rules plus reviewed allowlist (no real secrets).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed: LiteAPI public sandbox key (published in their docs) and HMAC test fixtures"
+paths = ['''^worker/test/''', '''^tests/''']
+regexes = ['''sand_c0155ab8-c683-4f26-8f94-b5e92c5797b9''']

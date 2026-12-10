@@ -545,7 +545,7 @@ body.has-tabs .tabbar { display: flex; }
 .badge-x { display: inline-block; margin-inline-end: 6px; padding: 1px 8px; border-radius: 999px; background: var(--bad-bg); color: var(--bad); font-size: 12px; font-weight: 700; }
 /* ISS-007 notifications card */
 .push-card { margin: 12px 14px 0; }
-.push-card .card-h { display: flex; align-items: center; gap: 8px; }
+.push-card .card-h { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
 /* ISS-040 trip-type pills fit one line on 320px screens */
 @media (max-width: 359px) { .pills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; } .pill { padding-inline: 4px; font-size: 12px; white-space: nowrap; } }
 /* ISS-039 landscape phones: the search form starts in the first screen */

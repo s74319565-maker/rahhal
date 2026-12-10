@@ -24,7 +24,7 @@ jobs:
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: |
           set -euo pipefail
-          npm install --no-save --no-audit --no-fund "wrangler@${{ vars.WRANGLER_VERSION || '4' }}" > /dev/null
+          npm install --no-save --no-audit --no-fund "wrangler@${{ vars.WRANGLER_VERSION || '4.173.0' }}" > /dev/null
           mkdir -p backup
           F="backup/sayro-db-$(date -u +%Y%m%dT%H%MZ).sql"
           npx wrangler d1 export sayro-db --remote --output "$F" --config worker/wrangler.toml

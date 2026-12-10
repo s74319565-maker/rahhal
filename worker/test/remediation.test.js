@@ -44,13 +44,20 @@ test('ISS-028 API sends HSTS and answers a wrong method with 405 + Allow', async
   assert.equal(r.status, 405); assert.equal(r.headers.get('allow'), 'GET');
 });
 
+test('ISS-045 read budget is 300/min per IP (shared carrier IPs); wrangler.toml matches the code', async () => {
+  const { READ_LIMIT } = await import('../src/lib/http.js');
+  const toml = (await import('node:fs')).readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
+  assert.equal(READ_LIMIT, 300);
+  assert.match(toml, /name = "RL"\ntype = "ratelimit"\nnamespace_id = "1001"\nsimple = \{ limit = 300, period = 60 \}/);
+});
+
 test('ISS-013 a missing or failing rate-limit binding still limits (per-isolate fallback)', async () => {
   const missing = env({ RL: undefined });
-  let n429 = 0; for (let i = 0; i < 70; i++) if ((await call('GET', '/api/health', { e: missing, ip: '7.7.7.7' })).status === 429) n429++;
+  let n429 = 0; for (let i = 0; i < 310; i++) if ((await call('GET', '/api/health', { e: missing, ip: '7.7.7.7' })).status === 429) n429++;
   assert.equal(n429, 10);
   resetLocalLimits();
   const broken = env({ RL: { limit: async () => { throw new Error('down'); } } });
-  n429 = 0; for (let i = 0; i < 70; i++) if ((await call('GET', '/api/health', { e: broken, ip: '8.8.8.8' })).status === 429) n429++;
+  n429 = 0; for (let i = 0; i < 310; i++) if ((await call('GET', '/api/health', { e: broken, ip: '8.8.8.8' })).status === 429) n429++;
   assert.equal(n429, 10);
 });
 

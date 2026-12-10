@@ -66,7 +66,8 @@ export const clientIp = (req) => req.headers.get('cf-connecting-ip') || 'unknown
  * Per-IP rate limit through a Workers rate-limiting binding. If the binding is missing or
  * throws, a per-isolate limiter with the same budget takes over: the API is never left unlimited.
  */
-export async function rateLimit(env, key, binding = 'RL', limit = 60) {
+export const READ_LIMIT = 300; // per IP per minute; must match the RL binding in wrangler.toml
+export async function rateLimit(env, key, binding = 'RL', limit = READ_LIMIT) {
   const rl = env[binding];
   if (!rl || typeof rl.limit !== 'function') {
     if (!rateLimit.warned) { rateLimit.warned = true; log(env.ENVIRONMENT === 'production' ? 'error' : 'warn', 'ratelimit_binding_missing', { binding }); }

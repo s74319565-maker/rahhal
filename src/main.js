@@ -47,7 +47,7 @@ function render() {
   const offline = S.online ? '' : html`<p class="offline" role="status">${icon('wifiOff', 16)} أنت غير متصل. المحفوظات متاحة، والبحث يحتاج اتصال.</p>`;
   morph(mainEl, html`${offline}${view ? view() : emptyState({ ic: 'warn', title: 'الصفحة غير موجودة', action: html`<a class="btn" href="#/">الرئيسية</a>` })}`);
   morph($('#tabbar'), html`${navView()}`);
-  morph($('#topnav'), html`<a class="brand" href="#/" aria-label="سَيرو، الرئيسية">${wordmark(34)}</a><nav aria-label="التنقل">${navView()}</nav>`);
+  morph($('#topnav'), html`<a class="brand" href="#/" aria-label="سَيرو SAYRO، الصفحة الرئيسية">${wordmark(34)}</a><nav aria-label="التنقل">${navView()}</nav>`);
   document.body.classList.toggle('has-tabs', ROOT.includes(S.route.name));
   renderLayer();
   mountMap();

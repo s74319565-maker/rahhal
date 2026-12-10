@@ -83,7 +83,8 @@ export async function startApp({ live = false, env: extraEnv = {}, config = {} }
   if (live) {
     globalThis.fetch = sup.fetch;
     worker = (await import(pathToFileURL(join(ROOT, 'worker/src/index.js')).href + '?t=' + Date.now())).default;
-    env = { LINK_SECRET: 'e2e-link-secret-0123456789abcdef', ADMIN_TOKEN: 'e2e-admin-token-0123456789abcdef', TP_TOKEN: 'tp', TP_MARKER: '777', CURRENCY: 'SAR', DB: await makeD1(), ...extraEnv };
+    const unlimited = { limit: async () => ({ success: true }) };
+    env = { RL: unlimited, RL_WRITE: unlimited, LINK_SECRET: 'e2e-link-secret-0123456789abcdef', ADMIN_TOKEN: 'e2e-admin-token-0123456789abcdef', TP_TOKEN: 'tp', TP_MARKER: '777', CURRENCY: 'SAR', DB: await makeD1(), ...extraEnv };
   }
   const server = https.createServer(cert(), async (req, res) => {
     try {

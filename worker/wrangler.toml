@@ -31,12 +31,13 @@ database_name = "sayro-db"
 database_id = "__D1_ID__"
 migrations_dir = "migrations"
 
-# 60 API requests per minute per IP.
+# 300 API reads per minute per IP: many users can share one carrier IP (CGNAT), and one screen makes several calls (ISS-045).
+# Supplier load is bounded separately by the cache, request coalescing and circuit breakers.
 [[unsafe.bindings]]
 name = "RL"
 type = "ratelimit"
 namespace_id = "1001"
-simple = { limit = 60, period = 60 }
+simple = { limit = 300, period = 60 }
 
 # Writes (alerts, push subscriptions): 10 per minute per IP (ISS-014).
 [[unsafe.bindings]]
@@ -52,4 +53,4 @@ workers_dev = true
 vars = { ENVIRONMENT = "staging", ALLOWED_ORIGINS = "https://s74319565-maker.github.io", CURRENCY = "SAR", TP_MARKET = "sa", GUEST_NATIONALITY = "SA", CONVERSION_RATE = "0.06", COMMISSION_FLIGHT = "0.011", COMMISSION_HOTEL = "0.05" }
 triggers = { crons = ["17 */6 * * *"] }
 d1_databases = [{ binding = "DB", database_name = "sayro-db-staging", database_id = "__D1_STAGING_ID__", migrations_dir = "migrations" }]
-unsafe = { bindings = [{ name = "RL", type = "ratelimit", namespace_id = "2001", simple = { limit = 60, period = 60 } }, { name = "RL_WRITE", type = "ratelimit", namespace_id = "2002", simple = { limit = 10, period = 60 } }] }
+unsafe = { bindings = [{ name = "RL", type = "ratelimit", namespace_id = "2001", simple = { limit = 300, period = 60 } }, { name = "RL_WRITE", type = "ratelimit", namespace_id = "2002", simple = { limit = 10, period = 60 } }] }

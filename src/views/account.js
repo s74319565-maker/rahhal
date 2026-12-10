@@ -106,7 +106,7 @@ export function settingsView() {
         <div class="segl" role="radiogroup" aria-label="عرض الأسعار">${[['per', 'للشخص'], ['total', 'إجمالي المسافرين']].map(([k, l]) =>
           html`<button role="radio" aria-checked="${S.settings.priceMode === k}" class="${cx(S.settings.priceMode === k && 'on')}" data-action="setPriceMode" data-v="${k}">${l}</button>`)}</div>
         <p class="muted xs">العملة: ريال سعودي. بعض المزودين يرجعون عملة أخرى وتظهر برمزها.</p></section>
-      <section class="card pad"><h2 class="card-h">مصدر البيانات</h2><p>${status}</p>${isLive() ? html`<p class="muted xs">${CONFIG.apiBase}</p>` : ''}</section>
+      <section class="card pad"><h2 class="card-h">مصدر البيانات</h2><p>${status}</p></section>
       <section class="card pad"><h2 class="card-h">خصوصيتك</h2>
         <p class="muted">نحفظ محفوظاتك وعمليات بحثك على جهازك فقط. التنبيهات تُحفظ في الخادم برقم عشوائي لجهازك، بلا اسم أو بريد.</p>
         <div class="btnrow"><a class="btn ghost" href="privacy.html">سياسة الخصوصية والشروط</a>

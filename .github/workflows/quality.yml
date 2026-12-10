@@ -32,7 +32,7 @@ jobs:
         env: { BROWSER: '${{ matrix.browser }}' }
         run: |
           mkdir -p results
-          node --test --test-concurrency=1 --test-reporter=spec tests/e2e/ > results/e2e-${{ matrix.browser }}.txt 2>&1 || echo "E2E_FAILED" >> results/e2e-${{ matrix.browser }}.txt
+          node --test --test-concurrency=1 --test-reporter=spec "tests/e2e/*.test.mjs" > results/e2e-${{ matrix.browser }}.txt 2>&1 || echo "E2E_FAILED" >> results/e2e-${{ matrix.browser }}.txt
           tail -20 results/e2e-${{ matrix.browser }}.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: 'e2e-${{ matrix.browser }}', path: results }
@@ -43,8 +43,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
-      - run: npm install --no-save --no-audit --no-fund playwright@1.63.0 axe-core@4 && npx playwright install --with-deps chromium
-      - run: mkdir -p results && node tests/a11y/axe.mjs results/axe.json | tee results/axe.txt
+      - run: npm install --no-save --no-audit --no-fund playwright@1.63.0 axe-core@4.14.1 && npx playwright install --with-deps chromium
+      - run: mkdir -p results && (node tests/a11y/axe.mjs results/axe.json 2>&1 | tee results/axe.txt)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with: { name: axe, path: results }
 
@@ -60,7 +60,7 @@ jobs:
           mkdir -p results
           (cd _site && python3 -m http.server 8080 >/dev/null 2>&1 &) ; sleep 2
           for i in 1 2 3; do
-            npx --yes lighthouse@12 http://127.0.0.1:8080/ --quiet --chrome-flags="--headless=new --no-sandbox" --output=json --output-path=results/lh-mobile-$i.json || true
+            npx --yes lighthouse@12.8.2 http://127.0.0.1:8080/ --quiet --chrome-flags="--headless=new --no-sandbox" --output=json --output-path=results/lh-mobile-$i.json || true
             npx --yes lighthouse@12 http://127.0.0.1:8080/ --quiet --preset=desktop --chrome-flags="--headless=new --no-sandbox" --output=json --output-path=results/lh-desktop-$i.json || true
           done
           node -e "const fs=require('fs');const out={};for(const f of fs.readdirSync('results').filter(f=>f.startsWith('lh-'))){const j=JSON.parse(fs.readFileSync('results/'+f));out[f]={version:j.lighthouseVersion,scores:Object.fromEntries(Object.entries(j.categories).map(([k,v])=>[k,v.score])),metrics:Object.fromEntries(['first-contentful-paint','largest-contentful-paint','cumulative-layout-shift','total-blocking-time','speed-index','interactive'].map(k=>[k,j.audits[k]&&j.audits[k].numericValue])),failed:Object.values(j.audits).filter(a=>a.score!==null&&a.score<0.9&&a.scoreDisplayMode==='binary').map(a=>a.id)}}fs.writeFileSync('results/lighthouse-summary.json',JSON.stringify(out,null,1));for(const f of fs.readdirSync('results').filter(f=>f.startsWith('lh-')))fs.unlinkSync('results/'+f)"
@@ -89,7 +89,7 @@ jobs:
           node -e "const a=require('./results/npm-audit.json');console.log(JSON.stringify(a.metadata&&a.metadata.vulnerabilities))"
       - name: Secret scanning (gitleaks, full history, redacted)
         run: |
-          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.18.4 detect --source /repo --redact --report-format json --report-path /repo/results/gitleaks.json --exit-code 0 -v | tail -5 || true
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.18.4 detect --source /repo --config /repo/.gitleaks.toml --redact --report-format json --report-path /repo/results/gitleaks.json --exit-code 0 -v | tail -5 || true
           node -e "const r=require('./results/gitleaks.json');console.log('gitleaks findings:',r.length);require('fs').writeFileSync('results/gitleaks-summary.json',JSON.stringify(r.map(x=>({rule:x.RuleID,file:x.File,commit:x.Commit&&x.Commit.slice(0,8),secret:'[REDACTED]'})),null,1))"
           rm -f results/gitleaks.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -105,7 +105,7 @@ jobs:
         working-directory: worker
         run: |
           mkdir -p ../results
-          npm install --no-save --no-audit --no-fund wrangler@4 > /dev/null
+          npm install --no-save --no-audit --no-fund wrangler@4.173.0 > /dev/null
           npx wrangler --version | tee ../results/wrangler-version.txt
           (LATENCY_MS=300 node ../tests/load/supplier-mock.mjs > ../results/supplier.log 2>&1 &)
           npx wrangler d1 migrations apply sayro-db --local --config wrangler.loadtest.toml > ../results/migrate.log 2>&1
@@ -114,6 +114,7 @@ jobs:
           curl -s http://127.0.0.1:8787/api/health | tee ../results/health.json
       - name: k6 ramp 100 → 500 → 1000 virtual users
         run: |
+          chmod 777 results
           docker run --rm --network host -v "$PWD:/w" -w /w grafana/k6:0.54.0 run --summary-export results/k6-summary.json tests/load/k6.js > results/k6.txt 2>&1 || true
           tail -40 results/k6.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
