@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="13" fill="#0B1F33"/><rect x="11" y="18" width="6.5" height="20" rx="3.25" fill="#fff" opacity=".92"/><rect x="20.75" y="27" width="6.5" height="11" rx="3.25" fill="#14B8A6"/><rect x="30.5" y="13" width="6.5" height="25" rx="3.25" fill="#fff" opacity=".92"/><circle cx="24" cy="19.5" r="3.4" fill="#FF6B3D"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#0E2A44"/><g transform="translate(17 36) scale(.72)">
+  <defs><linearGradient id="sgi" x1="4" y1="0" x2="100" y2="0" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#F7F3EE"/><stop offset=".35" stop-color="#F7F3EE"/><stop offset=".62" stop-color="#14CDB2"/><stop offset="1" stop-color="#11B5A0"/></linearGradient></defs>
+  <path fill="url(#sgi)" d="M4 51 C18 44 28 28 40 22 C49 18 55 24 61 32 C67 40 74 45 84 41 L98 35 L98 55 C86 59 76 61 68 57 C60 53 55 46 48 44 C40 42 32 50 22 56 L9 58 C3 58 0 54 4 51 Z"/>
+  <path fill="#F7F3EE" d="M72 49 C82 44 90 25 104 23 C111 22 116 26 116 33 L116 50 C116 53 114 55 111 55 L84 55 C79 55 75 53 72 49 Z"/>
+  <circle cx="61" cy="13" r="10" fill="#FF7A3D"/>
+</g></svg>

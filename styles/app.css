@@ -3,10 +3,10 @@
    Desktop (≥ 960px): top navigation, wider cards, centred dialogs. */
 
 :root {
-  --navy: #0b1f33; --navy2: #0b7a75; --brand: #14b8a6; --ink: #0f1b2d; --muted: #5f6e83; --line: #e3e8ef;
-  --bg: #f1f5f6; --card: #ffffff; --soft: #e3f4f2; --accent: #cc4418; --sunset: #ff6b3d; --accent-ink: #ffffff;
+  --navy: #0e2a44; --navy2: #0b7a75; --brand: #12b8a3; --sand: #f2e3d0; --stone: #d6d3d1; --ink: #0f1b2d; --muted: #5f6e83; --line: #e8e2d9;
+  --bg: #f7f3ee; --card: #ffffff; --soft: #e3f4f2; --accent: #cc4418; --sunset: #ff7a3d; --accent-ink: #ffffff;
   --good: #087a52; --good-bg: #e1f4ec; --bad: #b42318; --bad-bg: #fdecec; --warn: #9a4a0b; --warn-bg: #fff4e5;
-  --hero1: #0b1f33; --hero2: #0f3346; --hero3: #0e5a5e;
+  --hero1: #0e2a44; --hero2: #0f3a4f; --hero3: #0e5a5e;
   --font: "SF Arabic", "Segoe UI", "Noto Sans Arabic", "Noto Kufi Arabic", Tahoma, system-ui, sans-serif;
   --r: 16px; --shadow: 0 14px 34px rgba(11, 35, 64, .14);
   color-scheme: light;
@@ -14,14 +14,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --ink: #e6f0f1; --muted: #93a8b0; --line: #1f3540; --bg: #08151d; --card: #0f2029; --soft: #0f3036;
-    --navy: #a7e9e0; --navy2: #3fd1c2; --brand: #2dd4bf; --accent: #e2582a; --sunset: #ff7a50; --good: #3dd39a; --good-bg: #0f2e24; --bad: #ff8a80; --bad-bg: #3a1716;
+    --navy: #a7e9e0; --navy2: #3fd1c2; --brand: #2dd4bf; --accent: #e2582a; --sunset: #ff8a55; --sand: #2a2620; --stone: #3a3632; --good: #3dd39a; --good-bg: #0f2e24; --bad: #ff8a80; --bad-bg: #3a1716;
     --warn: #ffc27a; --warn-bg: #3a2810; --hero1: #061322; --hero2: #0a2636; --hero3: #0b3f45;
     --shadow: 0 14px 34px rgba(0, 0, 0, .45); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --ink: #e6f0f1; --muted: #93a8b0; --line: #1f3540; --bg: #08151d; --card: #0f2029; --soft: #0f3036;
-  --navy: #a7e9e0; --navy2: #3fd1c2; --brand: #2dd4bf; --accent: #e2582a; --sunset: #ff7a50; --good: #3dd39a; --good-bg: #0f2e24; --bad: #ff8a80; --bad-bg: #3a1716;
+  --navy: #a7e9e0; --navy2: #3fd1c2; --brand: #2dd4bf; --accent: #e2582a; --sunset: #ff8a55; --sand: #2a2620; --stone: #3a3632; --good: #3dd39a; --good-bg: #0f2e24; --bad: #ff8a80; --bad-bg: #3a1716;
   --warn: #ffc27a; --warn-bg: #3a2810; --hero1: #061322; --hero2: #0a2636; --hero3: #0b3f45;
   --shadow: 0 14px 34px rgba(0, 0, 0, .45); color-scheme: dark;
 }
@@ -434,10 +434,14 @@ body.has-tabs .tabbar { display: flex; }
 .wordmark .logo { flex: none; border-radius: 11px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
 .wm-t { display: grid; line-height: 1.05; }
 .wm-t b { font-size: 22px; font-weight: 800; letter-spacing: -.2px; }
-.wm-t small { font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; opacity: .7; direction: ltr; text-align: end; }
+.wm-t small { font-size: 10px; font-weight: 800; letter-spacing: 3.2px; text-transform: uppercase; opacity: .7; direction: ltr; text-align: end; }
 .hero-k { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .tagline { font-size: 13px; color: #9fe3da; }
 .topnav .brand .wm-t b { font-size: 20px; }
 .plogo.brand { background: none; padding: 0; overflow: hidden; }
 .pill.on, .chip.on, .segl button.on { border-color: var(--brand); }
 .hero-deco circle:last-child { fill: var(--sunset); }
+.hero-dunes { position: absolute; inset-inline: 0; bottom: 0; width: 100%; height: 120px; pointer-events: none; }
+.hero-dunes .d1 { fill: var(--brand); opacity: .22; }
+.hero-dunes .d2 { fill: var(--brand); opacity: .38; }
+.tagline::before, .tagline::after { content: ""; display: inline-block; width: 18px; height: 2px; margin: 0 8px; vertical-align: middle; background: var(--brand); }
