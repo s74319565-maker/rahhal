@@ -339,6 +339,7 @@ function legIndex(el) {
 const A = {
   skip: () => mainEl.focus(),
   back: () => (history.length > 1 && history.state && history.state.idx > 1 ? history.back() : navigate('home')),
+  scrollTo: (el) => { const t = document.getElementById(el.dataset.v); if (t) { t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); t.focus({ preventScroll: true }); } },
   setMode: (el) => { S.mode = el.dataset.v; S.formError = ''; render(); },
   setTrip: (el) => {
     S.fq.trip = el.dataset.v;

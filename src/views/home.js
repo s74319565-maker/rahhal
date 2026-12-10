@@ -1,4 +1,5 @@
 import { html, cx, icon, money, plural, demoNote } from './common.js';
+import { raw } from '../core/html.js';
 import { S } from '../state.js';
 import { AP } from '../../shared/airports.js';
 import { CABINS, paxCount } from '../../shared/query.js';
@@ -78,38 +79,78 @@ function hotelForm() {
   </form>`;
 }
 
-function deals() {
-  const from = S.fq.from;
-  const d1 = addDays(S.today, 14);
-  const d2 = addDays(S.today, 21);
-  const live = isLive();
-  const cards = DEALS.filter((c) => AP[c].cityCode !== AP[from].cityCode).slice(0, 8).map((c) => {
-    const q = { trip: 'rt', from, to: c, date: d1, ret: d2, adt: 1, chd: 0, inf: 0, cabin: 'eco', legs: [{ from, to: c, date: d1 }, { from: c, to: from, date: d2 }] };
-    const price = live ? null : cached('f' + from + c + d1, () => Math.min(...mockFlights(q, S.today).map((o) => o.sellers[0].perAdult)));
-    return html`<a class="deal" href="${buildHash('flights', null, flightQueryToParams(q))}">
-      <span class="deal-art">${art('dest' + c, WATERY.has(c))}</span>
-      <span class="deal-b"><b>${AP[c].city}</b>
-      <span class="muted xs">${price ? html`ذهاب وعودة من <strong class="good">${money(price)}</strong>` : 'شاهد أرخص الأسعار'}</span>
-      <span class="muted xs">${fmtDate(d1, { day: 'numeric', month: 'short' })} – ${fmtDate(d2, { day: 'numeric', month: 'short' })}</span></span>
-    </a>`;
-  });
-  return html`<section class="sec" aria-labelledby="deals-h"><div class="sec-h"><h2 id="deals-h">وجهات من ${AP[from].city}</h2><p>رحلة أسبوع تبدأ بعد أسبوعين</p></div>
-    <div class="hscroll" role="list">${cards}</div></section>`;
+// Duotone category icons in brand colours (teal body, orange accent).
+const CAT_IC = {
+  plane: raw('<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M44 8.5c-1.6-1.6-4.3-1.5-6 .2l-7.6 7.6L11 10.6l-3.6 3.6 15.4 9.3-7.4 7.4-6.1-1-2.8 2.8 7.4 3.8 3.8 7.4 2.8-2.8-1-6.1 7.4-7.4 9.3 15.4 3.6-3.6-5.7-19.4L43.8 14.5c1.7-1.7 1.8-4.4.2-6Z" fill="#12b8a3"/><path d="M30.4 16.3 11 10.6l-3.6 3.6 15.4 9.3Z" fill="#0b7a75"/><circle cx="40" cy="38" r="5" fill="#ff7a3d"/></svg>'),
+  bed: raw('<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><rect x="4" y="22" width="40" height="13" rx="4" fill="#12b8a3"/><path d="M8 22v-8a4 4 0 0 1 4-4h24a4 4 0 0 1 4 4v8Z" fill="#0b7a75"/><rect x="11" y="15" width="11" height="7" rx="3" fill="#ff7a3d"/><rect x="26" y="15" width="11" height="7" rx="3" fill="#ff7a3d" opacity=".7"/><rect x="6" y="35" width="4" height="5" rx="1.5" fill="#0b7a75"/><rect x="38" y="35" width="4" height="5" rx="1.5" fill="#0b7a75"/></svg>'),
+  tag: raw('<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M6 24.5V9a3 3 0 0 1 3-3h15.5a3 3 0 0 1 2.1.9l15.6 15.6a3 3 0 0 1 0 4.2L26.7 42.2a3 3 0 0 1-4.2 0L6.9 26.6a3 3 0 0 1-.9-2.1Z" fill="#12b8a3"/><circle cx="15" cy="15" r="4" fill="#fff"/><path d="M20 32 32 20" stroke="#ff7a3d" stroke-width="4" stroke-linecap="round"/></svg>'),
+  bell: raw('<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path d="M24 5a13 13 0 0 0-13 13v8.5L7 33v3h34v-3l-4-6.5V18A13 13 0 0 0 24 5Z" fill="#12b8a3"/><path d="M18 38a6 6 0 0 0 12 0Z" fill="#0b7a75"/><circle cx="36" cy="11" r="6" fill="#ff7a3d"/></svg>'),
+};
+
+function cats(f) {
+  const nAlerts = isLive() ? S.serverAlerts.list.length : S.localAlerts.length;
+  return html`<nav class="cats" aria-label="الأقسام">
+    <div role="tablist" aria-label="نوع البحث" class="cats-tabs">
+      <button role="tab" id="tab-f" aria-selected="${f}" aria-controls="search-panel" class="${cx('cat', f && 'on')}" data-action="setMode" data-v="flights">${CAT_IC.plane}<span>الطيران</span></button>
+      <button role="tab" id="tab-h" aria-selected="${!f}" aria-controls="search-panel" class="${cx('cat', !f && 'on')}" data-action="setMode" data-v="hotels">${CAT_IC.bed}<span>الفنادق</span></button>
+    </div>
+    <button type="button" class="cat" data-action="scrollTo" data-v="feed-h">${CAT_IC.tag}<span>العروض</span></button>
+    <a class="cat" href="#/alerts">${CAT_IC.bell}<span>تنبيه السعر</span>${nAlerts ? html`<i class="cat-n">${nAlerts}</i>` : ''}</a>
+  </nav>`;
 }
 
-function hotelDeals() {
-  const d1 = addDays(S.today, 14);
-  const d2 = addDays(S.today, 16);
+function perks() {
+  return html`<section class="perks" aria-labelledby="perks-h">
+    <div class="perks-h"><span class="perks-ic">${icon('shield', 22)}</span><h2 id="perks-h">ليش تبحث في سَيرو؟</h2></div>
+    <div class="tickets">
+      <div class="ticket"><span class="tk-i">${icon('plane', 18)}</span><span class="tk-b"><small>رحلات الطيران</small><b>قارن عدة مواقع</b></span></div>
+      <div class="ticket"><span class="tk-i">${icon('bed', 18)}</span><span class="tk-b"><small>الفنادق</small><b>بدون رسوم منّا</b></span></div>
+      <div class="ticket"><span class="tk-i">${icon('bell', 18)}</span><span class="tk-b"><small>تنبيه السعر</small><b>مجاني</b></span></div>
+    </div>
+  </section>`;
+}
+
+const shortRange = (a, b) => (a.slice(0, 7) === b.slice(0, 7) ? fmtDate(a, { day: 'numeric' }) : fmtDate(a, { day: 'numeric', month: 'short' })) + ' – ' + fmtDate(b, { day: 'numeric', month: 'short' });
+
+function flightCard(c, from, d1, d2, live, tall) {
+  const q = { trip: 'rt', from, to: c, date: d1, ret: d2, adt: 1, chd: 0, inf: 0, cabin: 'eco', legs: [{ from, to: c, date: d1 }, { from: c, to: from, date: d2 }] };
+  const price = live ? null : cached('f' + from + c + d1, () => Math.min(...mockFlights(q, S.today).map((o) => o.sellers[0].perAdult)));
+  return html`<a class="fcard" href="${buildHash('flights', null, flightQueryToParams(q))}">
+    <span class="${cx('fc-art', tall && 'tall')}">${art('dest' + c, WATERY.has(c))}<span class="fc-loc">${icon('pin', 13)} ${AP[c].city}</span><span class="fc-kind">${icon('plane', 13)} طيران</span></span>
+    <span class="fc-b"><b>${AP[from].city} ← ${AP[c].city}</b>
+    <span class="muted xs">ذهاب وعودة · ${shortRange(d1, d2)}</span>
+    ${price ? html`<span class="fc-p"><small>من</small> ${money(price)}</span>` : html`<span class="fc-go">شاهد الأسعار ${icon('fwd', 14)}</span>`}</span>
+  </a>`;
+}
+
+function hotelCard(c, d1, d2, live, tall) {
+  const q = { city: c, in: d1, out: d2, rooms: 1, adt: 2, chd: 0, nights: 2 };
+  const price = live ? null : cached('h' + c + d1, () => Math.min(...mockHotels(q, S.today).map((h) => h.offers[0].perAdult)));
+  return html`<a class="fcard" href="${buildHash('hotels', null, hotelQueryToParams(q))}">
+    <span class="${cx('fc-art', tall && 'tall')}">${art('city' + c, WATERY.has(c))}<span class="fc-loc">${icon('pin', 13)} ${AP[c].city}</span><span class="fc-kind">${icon('bed', 13)} فنادق</span></span>
+    <span class="fc-b"><b>فنادق ${AP[c].city}</b>
+    <span class="muted xs">${AP[c].country} · ليلتان لشخصين</span>
+    ${price ? html`<span class="fc-p"><small>الليلة من</small> ${money(price)}</span>` : html`<span class="fc-go">شاهد الفنادق ${icon('fwd', 14)}</span>`}</span>
+  </a>`;
+}
+
+function feed(f) {
+  const from = S.fq.from;
   const live = isLive();
-  const cards = ['DXB', 'IST', 'MLE', 'CAI', 'LHR', 'KUL', 'TBS', 'JED'].map((c) => {
-    const q = { city: c, in: d1, out: d2, rooms: 1, adt: 2, chd: 0, nights: 2 };
-    const price = live ? null : cached('h' + c + d1, () => Math.min(...mockHotels(q, S.today).map((h) => h.offers[0].perAdult)));
-    return html`<a class="deal" href="${buildHash('hotels', null, hotelQueryToParams(q))}">
-      <span class="deal-art">${art('city' + c, WATERY.has(c))}</span>
-      <span class="deal-b"><b>${AP[c].city}</b><span class="muted xs">${price ? html`الليلة من <strong class="good">${money(price)}</strong>` : 'شاهد الفنادق'}</span><span class="muted xs">${AP[c].country}</span></span>
-    </a>`;
-  });
-  return html`<section class="sec" aria-labelledby="hdeals-h"><div class="sec-h"><h2 id="hdeals-h">وجهات رائجة</h2><p>ليلتان تبدأ بعد أسبوعين</p></div><div class="hscroll" role="list">${cards}</div></section>`;
+  const d1 = addDays(S.today, 14);
+  const fl = DEALS.filter((c) => AP[c].cityCode !== AP[from].cityCode).slice(0, 6);
+  const ho = ['DXB', 'IST', 'MLE', 'CAI', 'LHR', 'KUL'];
+  const items = [];
+  for (let i = 0; i < 6; i++) {
+    const tallA = i % 2 === 0;
+    const a = () => flightCard(fl[i], from, d1, addDays(S.today, 21), live, tallA);
+    const b = () => hotelCard(ho[i], d1, addDays(S.today, 16), live, !tallA);
+    items.push(...(f ? [a(), b()] : [b(), a()]));
+  }
+  const col1 = items.filter((_, i) => i % 2 === 0);
+  const col2 = items.filter((_, i) => i % 2 === 1);
+  return html`<section class="sec" aria-labelledby="feed-h"><div class="sec-h"><h2 id="feed-h" tabindex="-1">إلهام لسفرتك الجاية</h2><p>أسعار تبدأ بعد أسبوعين · اضغط أي بطاقة وتبحث مباشرة</p></div>
+    <div class="masonry"><div class="mcol">${col1}</div><div class="mcol">${col2}</div></div></section>`;
 }
 
 function recent() {
@@ -129,21 +170,13 @@ function recent() {
 export function homeView() {
   const f = S.mode === 'flights';
   return html`<section class="hero">
-      
       <div class="hero-k">${wordmark(38)}<span class="tagline">${BRAND.tagline}</span></div>
       <h1 class="hero-t">${f ? 'وين ودّك تسافر؟' : 'دوّر على فندقك بأرخص سعر'}</h1>
-      <div class="seg" role="tablist" aria-label="نوع البحث">
-        <button role="tab" id="tab-f" aria-selected="${f}" aria-controls="search-panel" class="${cx(f && 'on')}" data-action="setMode" data-v="flights">${icon('plane', 17)} طيران</button>
-        <button role="tab" id="tab-h" aria-selected="${!f}" aria-controls="search-panel" class="${cx(!f && 'on')}" data-action="setMode" data-v="hotels">${icon('bed', 18)} فنادق</button>
-      </div>
     </section>
+    ${cats(f)}
     <div class="scard" id="search-panel" role="tabpanel" aria-labelledby="${f ? 'tab-f' : 'tab-h'}">${f ? flightForm() : hotelForm()}</div>
     ${isLive() ? '' : demoNote('نسخة تجريبية: الأسعار والشركات وهمية إلى أن يُربط الخادم بمزودي الأسعار.')}
-    ${f ? deals() : hotelDeals()}
+    ${perks()}
     ${recent()}
-    <section class="sec why" aria-label="مزايا سَيرو">
-      <div><b>نقارن لك</b><span>أسعار عدة مواقع في شاشة واحدة</span></div>
-      <div><b>بدون رسوم</b><span>تدفع سعر الموقع نفسه</span></div>
-      <div><b>تنبيه السعر</b><span>نراقب السعر بدلاً منك</span></div>
-    </section>`;
+    ${feed(f)}`;
 }
